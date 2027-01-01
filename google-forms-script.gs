@@ -1,24 +1,38 @@
-// CRM link for Google Forms.
-// The app gives you this script with your own address and key already filled in:
-// open the app, go to More, then "Connect your Google Forms", and tap "Copy the script".
-// Paste it into a new project at script.google.com and run the function called start once.
+// The app gives you this script with your own address and key filled in: More, Connect your Google Forms, Copy the script.
+// CRM link for Google Forms. Reads every Google Form in this Google account every 5 minutes,
+// including forms created later, and sends new responses to the CRM. Run the function called start once.
 var CRM_URL = 'https://YOUR-APP-ADDRESS/api/hook/form?key=YOUR-KEY';
+
+function answerText(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map(answerText).filter(String).join(', ');
+  return String(v);
+}
 
 function checkForms() {
   var props = PropertiesService.getScriptProperties();
-  var files = DriveApp.searchFiles("mimeType = 'application/vnd.google-apps.spreadsheet' and title contains '(Responses)' and trashed = false");
+  var skip = { PAGE_BREAK: 1, SECTION_HEADER: 1, IMAGE: 1, VIDEO: 1 };
+  var files = DriveApp.searchFiles("mimeType = 'application/vnd.google-apps.form' and trashed = false");
   while (files.hasNext()) {
     var file = files.next(), id = file.getId();
     try {
-      var sheet = SpreadsheetApp.openById(id).getSheets()[0];
-      var last = sheet.getLastRow(), done = Number(props.getProperty(id) || 1);
-      while (last > done) {
-        var cols = sheet.getLastColumn(), to = Math.min(last, done + 20);
-        var headers = sheet.getRange(1, 1, 1, cols).getDisplayValues()[0];
-        var values = sheet.getRange(done + 1, 1, to - done, cols).getDisplayValues();
-        var rows = values.map(function (v, i) { return { n: done + 1 + i, values: v }; });
+      var form = FormApp.openById(id), responses = form.getResponses();
+      var done = Number(props.getProperty(id) || 0);
+      if (responses.length <= done) continue;
+      var items = form.getItems().filter(function (it) { return !skip[String(it.getType())]; });
+      var headers = ['Timestamp'].concat(items.map(function (it) { return it.getTitle(); })).concat(['Respondent email']);
+      while (responses.length > done) {
+        var to = Math.min(responses.length, done + 20), rows = [];
+        for (var i = done; i < to; i++) {
+          var r = responses[i], byId = {};
+          r.getItemResponses().forEach(function (ir) { byId[ir.getItem().getId()] = answerText(ir.getResponse()); });
+          var values = [Utilities.formatDate(r.getTimestamp(), 'Asia/Kolkata', 'dd/MM/yyyy HH:mm:ss')];
+          items.forEach(function (it) { values.push(byId[it.getId()] || ''); });
+          values.push(r.getRespondentEmail() || '');
+          rows.push({ n: i + 2, values: values });
+        }
         var res = UrlFetchApp.fetch(CRM_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-          payload: JSON.stringify({ form: file.getName().replace(/\s*\(Responses\)\s*$/i, ''), sheetId: id, headers: headers, rows: rows }) });
+          payload: JSON.stringify({ form: form.getTitle() || file.getName(), sheetId: id, headers: headers, rows: rows }) });
         if (res.getResponseCode() !== 200) break;
         done = to; props.setProperty(id, String(done));
       }

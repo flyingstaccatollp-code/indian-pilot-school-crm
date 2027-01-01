@@ -46,6 +46,6 @@ npm run dev
 ## Limits to know about
 
 - Notifications are sent for new leads and schools arriving from Google Forms. WhatsApp replies cannot be seen by the app.
-- Google Forms are checked every 5 minutes, and only forms whose responses are linked to a Google Sheet.
+- Google Forms are read every 5 minutes by one script in your Google account, including forms created later.
 - One shared team password: anyone who has it can see all records.
 - Cloudflare's free plan allows 100,000 requests a day and 100,000 database row writes a day, far above what five people use.
