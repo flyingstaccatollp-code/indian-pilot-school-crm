@@ -9,7 +9,7 @@ function answerText(v) {
   return String(v);
 }
 
-function checkForms() {
+function checkForms(first) {
   var props = PropertiesService.getScriptProperties();
   var skip = { PAGE_BREAK: 1, SECTION_HEADER: 1, IMAGE: 1, VIDEO: 1 };
   var files = DriveApp.searchFiles("mimeType = 'application/vnd.google-apps.form' and trashed = false");
@@ -32,7 +32,7 @@ function checkForms() {
           rows.push({ n: i + 2, values: values });
         }
         var res = UrlFetchApp.fetch(CRM_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-          payload: JSON.stringify({ form: form.getTitle() || file.getName(), sheetId: id, headers: headers, rows: rows }) });
+          payload: JSON.stringify({ form: form.getTitle() || file.getName(), sheetId: id, headers: headers, rows: rows, quiet: first === 'first' }) });
         if (res.getResponseCode() !== 200) break;
         done = to; props.setProperty(id, String(done));
       }
@@ -43,5 +43,5 @@ function checkForms() {
 function start() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('checkForms').timeBased().everyMinutes(5).create();
-  checkForms();
+  checkForms('first'); // first run brings in all earlier responses without notifications
 }
