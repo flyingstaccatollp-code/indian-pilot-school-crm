@@ -388,7 +388,7 @@ const VIEWS={
   add('Schools waiting for your email reply',mailWait,orgStrip);
   add('Training update needed',stale,x=>stuStrip(x.s,'No '+(CS[x.e.course]||'').toLowerCase()+' update in 30 days'));
   if(!overdue.length&&!due.length&&!fresh.length&&!undated.length&&!fees.length&&!stale.length&&!mailWait.length)
-    out.push(h('p',{class:'empty',text:S.leads.length?'Nothing needs you right now.':'No records yet. Add your first lead, or read a WhatsApp chat to create one.'}));
+    out.push(h('p',{class:'empty',text:S.leads.length?'Nothing needs you right now.':'No records yet. Tap New lead to add your first one.'}));
   return out;
  }},
  leads:{bar(){return [h('input',{class:'in',id:'q',type:'search',placeholder:'Search name, phone or city','aria-label':'Search leads',value:ui.q,oninput:e=>{ui.q=e.target.value;ui.limit=100;renderView(false);}})];},
