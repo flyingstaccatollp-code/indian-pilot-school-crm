@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers config. The D1 database is created automatically on the first deploy.
+  "name": "indian-pilot-school-crm",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "indian-pilot-school-crm" }],
+  "observability": { "enabled": true }
+}

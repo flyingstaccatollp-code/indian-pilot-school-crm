@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indian Pilot School CRM</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#070A07">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Mono:wght@500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{ /* Indian Pilot School: cockpit-at-night, one lime accent; one column of status-striped cards, detail in a sheet */
+  color-scheme:dark;
+  --bg:#070A07; --surface:#121A14; --field:#0B110C; --ink:#FFFFFF; --muted:#9AA19A; --line:#1E2A20; --green:#166446;
+  --sign:#D2E65A; --sign-ink:#0A0F0A; --focus:#D2E65A; --bad:#FF7A6B; --go:#1E9A58; --on-st:#070A07;
+  --s-new:#7FB2FF; --s-contacted:#B7A1FF; --s-query:#F2B545; --s-confirmed:#5FD6B5; --s-enrolled:#D2E65A; --s-lost:#8A908A;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"DM Sans",system-ui,sans-serif; --mono:"DM Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box} html,body{height:100%;margin:0}
+body{background:var(--bg) linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px) 0 0/100% 34px;color:var(--ink);font:15px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit} [hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:flex;flex-direction:column;height:100%}
+.top{background:#000;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.logo{height:30px;width:auto;display:block}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sign)}
+.sign{font:700 18px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;padding:6px 9px 5px;border-radius:3px;border:2px solid #F5C400}
+.sign-loc{background:#000;color:#F5C400}
+.sign-dir{background:#F5C400;color:#14110A;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){.sign{font-size:15px;padding:5px 7px 4px}.sign-dir{max-width:34vw}.top{padding:9px 12px;gap:6px}.top-right{gap:6px}}
+.top-right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12px;color:#B7C2CE}
+.net::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7C8894;margin-right:5px}
+.net.live::before{background:#3DDC84}
+.me-chip{background:none;border:1px solid #2C3B2F;color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.top{order:0}main{order:1}.dock{order:2}
+.tabs{order:3;display:flex;justify-content:space-between;overflow-x:auto;background:#0B110C;border-top:1px solid var(--line);padding:0 6px env(safe-area-inset-bottom,0);scrollbar-width:none}
+.tab{flex:1 1 0;min-width:0;text-align:center;border:0;background:none;padding:13px 0 14px;font:600 13px/1 var(--display);letter-spacing:0;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);border-top-color:var(--sign)}
+.tab .n{font:500 10px/1 var(--mono);background:var(--sign);color:var(--sign-ink);border-radius:999px;padding:2px 5px;margin-left:3px;vertical-align:2px}
+main{flex:1;overflow-y:auto;padding:14px 16px 28px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.dock{padding:0 16px 10px}
+.dock .btn{min-height:50px;font-size:16px}
+.dock-in{max-width:860px;margin:0 auto;display:flex;gap:8px}
+.dock .btn{flex:1;padding-left:8px;padding-right:8px}
+</style>
+<div class="app">
+<header class="top">
+  <img class="logo" src="/logo.jpg" alt="Indian Pilot School" width="134" height="30">
+  <span class="eyebrow">// CRM</span>
+  <span class="top-right"><span id="net" class="net">Connecting</span><button id="meBtn" class="me-chip" type="button">Who are you?</button></span>
+</header>
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" data-tab="today" aria-selected="true" type="button">Today</button>
+  <button class="tab" role="tab" data-tab="leads" aria-selected="false" type="button">Leads</button>
+  <button class="tab" role="tab" data-tab="forms" aria-selected="false" type="button">Forms</button>
+  <button class="tab" role="tab" data-tab="students" aria-selected="false" type="button">Students</button>
+  <button class="tab" role="tab" data-tab="orgs" aria-selected="false" type="button">Schools</button>
+  <button class="tab" role="tab" data-tab="setup" aria-selected="false" type="button">More</button>
+</nav>
+<style>
+.btn{border:1px solid #2C3B2F;background:var(--surface);color:var(--ink);border-radius:2px;letter-spacing:.01em;padding:9px 14px;font-weight:600;font-size:14.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;text-align:center}
+.btn-sign{background:var(--sign);border-color:var(--sign);color:var(--sign-ink)}
+.btn-wa{background:var(--go);border-color:var(--go);color:#fff}
+.btn-ghost{background:none}
+.btn-s{min-height:34px;padding:4px 10px;font-size:13px}
+.btn.armed,.btn-bad{color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:default}
+.note{background:var(--green);border:1px solid var(--green);border-left:5px solid var(--sign);border-radius:2px;padding:10px 12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tile b{font:500 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--muted)}
+.tile.hot{background:var(--green);border-color:var(--green)}
+.tile.hot span{color:#D9E6DC}
+.sec{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sign);margin:12px 0 2px;display:flex;gap:8px;align-items:baseline}
+.sec::before{content:"//"}
+.sec i{font:500 12px/1 var(--mono);font-style:normal;color:var(--muted)}
+.strip{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--st,var(--line));border-radius:8px;padding:11px 12px;cursor:pointer;color:var(--ink)}
+.strip:hover{border-color:var(--muted);border-left-color:var(--st,var(--muted))}
+.strip-top{display:flex;align-items:center;gap:8px}
+.strip-name{font:600 21px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;flex:1;min-width:0;overflow-wrap:anywhere}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--st);border:1px solid var(--st);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:12px;background:#0F1F16;border:1px solid #28442F;border-radius:999px;padding:2px 9px;color:#DDE5DD}
+.tag-sample{background:var(--sign);border-color:var(--sign);color:var(--sign-ink);font-weight:600}
+.strip-bot{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12.5px;color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.due.over,.bad{color:var(--bad);font-weight:600}
+.due.now{color:var(--s-query);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--sign);color:var(--sign-ink);border-color:var(--sign);font-weight:600}
+.in,.f input,.f select,.f textarea{font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:2px;padding:10px 10px;width:100%;min-width:0}
+.in-s{width:auto;font-size:14px;padding:6px 8px}
+textarea{resize:vertical}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.row>.f{flex:1 1 150px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.row.between{justify-content:space-between;align-items:flex-start}
+.ck{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13.5px;cursor:pointer}
+.ck input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+</style>
+<main><div class="wrap"><div id="bar"></div><div id="list" class="stack"><p class="empty">Loading records</p></div></div></main>
+<div class="dock"><div class="dock-in">
+  <button id="addLead" class="btn btn-sign" type="button">+ New lead</button>
+</div></div>
+</div>
+<style>
+.sheet{position:fixed;inset:0;background:rgba(6,10,14,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.card{background:var(--bg);width:100%;max-width:640px;max-height:94%;display:flex;flex-direction:column;border-radius:10px 10px 0 0;outline:none}
+@media(min-width:700px){.sheet{align-items:center}.card{border-radius:8px;max-height:90%}}
+.card-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:inherit}
+.card-h h2{font:600 24px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0;flex:1;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.card-b{overflow-y:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.box h3{font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sign);margin:0}
+.box h3::before{content:"// "}
+.box p,.note p{margin:0}
+.big{font-size:17px}
+.sub{font-size:13px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid #2C3B2F;border-bottom:3px solid var(--st);background:var(--field);color:var(--ink);border-radius:2px;padding:9px 4px;font-weight:600;font-size:13.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--st);color:var(--on-st);border-color:var(--st)}
+.log{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.log li{font-size:13.5px;border-left:2px solid var(--line);padding-left:8px;overflow-wrap:anywhere}
+.log small{display:block;color:var(--muted);font-size:11.5px}
+.enr-name{font:600 20px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.money{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
+.meter{height:6px;background:var(--field);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sign)}
+.pays{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.pays li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px}
+.msg{font-size:13.5px;color:var(--muted)} .msg.err{color:var(--bad)}
+.mailtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:10px;max-height:320px;overflow-y:auto}
+.shot{max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:4px;display:block;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:var(--sign);color:var(--sign-ink);font-weight:600;padding:10px 14px;border-radius:6px;font-size:14px;max-width:calc(100% - 32px);z-index:40;text-align:center}
+</style>
+<div id="sheet" class="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="card-h"><h2 id="sheetTitle"></h2><button id="sheetClose" class="btn btn-s btn-ghost" type="button">Close</button></div>
+    <div id="sheetBody" class="card-b"></div>
+  </div>
+</div>
+<style>
+.gate{position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.gate-card h1{font:700 34px/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0}
+.gate-card .logo{height:44px}
+.gate-card .f,.gate-card .btn{width:100%}
+.pick{display:flex;flex-direction:column;gap:10px}
+.pick .btn{min-height:56px;font-size:18px}
+.code{font-family:var(--mono);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:10px;max-height:160px;overflow-y:auto}
+</style>
+<div id="gate" class="gate"><form id="gateForm" class="gate-card" novalidate>
+  <img class="logo" src="/logo.jpg" alt="Indian Pilot School" width="197" height="44">
+  <span class="eyebrow">// Built by pilots, for pilots</span>
+  <h1 id="gateTitle">Loading</h1>
+  <p id="gateHelp" class="sub"></p>
+  <label class="f" id="gateField" hidden><span>Team password</span><input id="gatePw" type="password" autocomplete="current-password"></label>
+  <div id="gateMsg" class="msg err" aria-live="polite"></div>
+  <button id="gateBtn" class="btn btn-sign" type="submit" hidden>Continue</button>
+</form></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(()=>{'use strict';
+const STATUS=[['new','New'],['contacted','Contacted'],['query','Has doubts'],['confirmed','Confirmed'],['enrolled','Enrolled'],['lost','Not joining']];
+const ST=Object.fromEntries(STATUS), OPEN=['new','contacted','query','confirmed'];
+const COURSES=[['cpl','DGCA CPL classes','CPL'],['atpl','ATPL prep','ATPL'],['flying','Flying placement','Flying'],['airline','Airline prep','Airline prep'],['tr','Type rating classes','Type rating']];
+const CN=Object.fromEntries(COURSES.map(c=>[c[0],c[1]])), CS=Object.fromEntries(COURSES.map(c=>[c[0],c[2]]));
+const SUBJ=['Air Navigation','Aviation Meteorology','Air Regulations','Technical General','Technical Specific','RTR (A)'];
+const AIRLINES=['Air India','Air India Express','Akasa Air','IndiGo','Other'];
+const SOURCES=['WhatsApp','Instagram','Website','Referral','Walk-in','Phone call','Google Form','Other'];
+const LOST=['Fees too high','Joined elsewhere','Not eligible yet','Timing does not suit','No response','Other'];
+const MODES=['UPI','Bank transfer','Cash','Card','Cheque'];
+const ENR_ST=[['active','Active'],['done','Completed'],['hold','On hold'],['dropped','Dropped']];
+const FLY_STAGE=['Waiting to join','Ground school','Pre-solo','Solo and circuits','Cross-country','Instrument and night','Check ride','CPL issued'];
+const TR_STAGE=['Pre-type-rating classes','Ground school','Fixed base sim','Full flight sim','Skill test','Post-type-rating classes','Completed'];
+const AC_TYPES=['A320','B737','ATR 72','Q400','Other'];
+const ORG_STAGE=[['none','Not contacted','lost'],['query','Query sent','new'],['reply','Reply received','contacted'],['nego','Negotiation','query'],['terms','Terms and conditions','confirmed'],['mou','MOU signed','enrolled'],['dropped','Not going ahead','lost']];
+const stageOf=o=>ORG_STAGE.find(x=>x[0]===(o.stage||'none'))||ORG_STAGE[0];
+const DEF_TPL=[
+ {name:'First reply',text:'Hi {name}, this is {me} from {brand}. Thank you for your enquiry about {course}. Counselling is free, and we will give you an honest picture of the path, including costs and timelines. When is a good time for a call?'},
+ {name:'Follow-up',text:'Hi {name}, {me} here from {brand}. Checking in on your {course} enquiry. If you have questions about the path, the exams or what airlines look for, ask me here.'},
+ {name:'After the call',text:'Hi {name}, good speaking with you. As discussed, here are the next steps for {course}. Tell me if anything is unclear and I will explain it.'},
+ {name:'Seat confirmed',text:'Hi {name}, your seat for {course} is confirmed. Welcome to {brand}. I will share the schedule and joining details shortly.'},
+ {name:'Fee reminder',text:'Hi {name}, a reminder that Rs {balance} is pending for {course}. Please share the payment screenshot once done. Thank you.'}
+];
+const $=id=>document.getElementById(id);
+const barEl=$('bar'),listEl=$('list'),sheetEl=$('sheet'),sheetBody=$('sheetBody'),sheetTitle=$('sheetTitle'),toastEl=$('toast');
+const S={db:null,sample:null,leads:[],students:[],orgs:[],forms:[],meta:{},settings:{brand:'',team:[],templates:[],facts:''},got:{},liveKeys:{},live:false,settingsLive:false,noDb:false,slow:false,dead:false};
+const ui={tab:'today',st:'open',q:'',sq:'',mine:false,form:'',sheet:null,draft:{},me:'',limit:100,sent:null};
+let ai=null,sheetStale=false;
+
+function h(tag,props,...kids){
+  const e=document.createElement(tag);let val;
+  for(const k in (props||{})){const v=props[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=String(v);else if(k==='value')val=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(k==='checked'||k==='disabled'||k==='hidden'||k==='multiple')e[k]=true;
+    else e.setAttribute(k,v===true?'':String(v));}
+  for(const c of kids.flat(3)){if(c==null||c===false||c==='')continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
+  if(val!==undefined)e.value=val;
+  return e;
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const byId=(a,id)=>a.find(x=>x.id===id);
+const rid=()=>Math.random().toString(36).slice(2,10);
+const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+function ymd(d){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
+const today=()=>ymd(new Date());
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return ymd(d);}
+function fmtDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return '';const p=s.split('-').map(Number);const dt=new Date(p[0],p[1]-1,p[2]);const t=new Date();t.setHours(0,0,0,0);
+  const diff=Math.round((dt-t)/864e5);if(diff===0)return 'today';if(diff===1)return 'tomorrow';if(diff===-1)return 'yesterday';
+  return dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:dt.getFullYear()===t.getFullYear()?undefined:'numeric'});}
+const fmtTime=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const money=n=>'\u20B9'+Math.round(+n||0).toLocaleString('en-IN');
+function waNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d.length>=11?d:'';}
+function phoneKey(p){const d=String(p||'').replace(/\D/g,'');return d.length>=10?d.slice(-10):'';}
+const isOpen=l=>OPEN.includes(l.status);
+const stKey=s=>ST[s]?s:'new';
+const byDue=(a,b)=>(a.nextFollowUp||'9999')<(b.nextFollowUp||'9999')?-1:1;
+const team=()=>(Array.isArray(S.settings.team)?S.settings.team:[]).filter(x=>typeof x==='string'&&x);
+const templates=()=>{const t=(Array.isArray(S.settings.templates)?S.settings.templates:[]).filter(x=>x&&typeof x.text==='string'&&x.text);return t.length?t:DEF_TPL;};
+function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+let toastT;function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.hidden=true;},3800);}
+
+/* course wording */
+function courseTags(r){return (r.courses||[]).filter(c=>CN[c]).map(c=>{let l=CS[c];if(c==='cpl'){const n=(r.subjects||[]).length;l+=n&&n<6?' \u00B7 '+n+' subject'+(n>1?'s':''):' \u00B7 all 6';}if(c==='airline'&&r.airline)l+=' \u00B7 '+r.airline;return l;});}
+function courseText(r){const a=(r.courses||[]).filter(c=>CN[c]).map(c=>{if(c==='cpl'&&(r.subjects||[]).length&&r.subjects.length<6)return 'DGCA CPL classes ('+r.subjects.join(', ')+')';if(c==='airline'&&r.airline&&r.airline!=='Other')return r.airline+' preparation';return CN[c];});return a.length?a.join(' and '):'our courses';}
+function enrDetail(e){if(e.course==='cpl')return (e.subjects||[]).length?e.subjects.join(', '):'All six subjects';if(e.course==='airline')return e.airline||'';if(e.course==='tr')return e.acType||'';return '';}
+function enrTotals(e){const paid=(e.payments||[]).reduce((a,p)=>a+(+p.amount||0),0);const fee=+e.fee||0;return {paid,fee,bal:Math.max(fee-paid,0)};}
+function stuTotals(s){let paid=0,fee=0,bal=0;for(const e of s.enrolments||[]){const t=enrTotals(e);paid+=t.paid;fee+=t.fee;bal+=t.bal;}return {paid,fee,bal};}
+function stuDue(s){let d='';for(const e of s.enrolments||[])if(enrTotals(e).bal>0&&e.nextDue&&(!d||e.nextDue<d))d=e.nextDue;return d;}
+function fillTpl(t,rec,ctx){const first=(rec.name||'').trim().split(/\s+/)[0]||'there';
+  const map={name:first,course:ctx.course||'our courses',me:ui.me||'the team',brand:S.settings.brand||'Indian Pilot School',balance:Math.round(ctx.balance||0).toLocaleString('en-IN')};
+  return String(t).replace(/\{(\w+)\}/g,(m,k)=>k in map?map[k]:m);}
+
+/* saving */
+const chains={};
+function queue(path,fn){const p=(chains[path]||Promise.resolve()).then(fn,fn);chains[path]=p.catch(()=>{});return p;}
+async function write(fn,okMsg){
+  if(!S.db){toast('Not connected, so nothing can be saved yet.');return false;}
+  try{await fn();if(okMsg)toast(okMsg);return true;}
+  catch(e){const c=e&&e.code;console.error(e);
+    toast(c==='revoked'?'You were signed out. Sign in again.':'Could not save. Check your internet connection and try again.');
+    return false;}
+}
+function logged(rec,note){return [...(rec.log||[]),{t:Date.now(),by:ui.me||'',text:String(note).slice(0,500)}].slice(-40);}
+function saveDoc(col,rec,patch,note,okMsg){
+  const data=Object.assign({},patch,{updatedAt:Date.now()});if(note)data.log=logged(rec,note);
+  Object.assign(rec,data);onData();
+  const path=col+'/'+rec.id;
+  return write(()=>queue(path,()=>S.db.doc(path).update(data)),okMsg);
+}
+async function createLead(data,note){
+  if(!S.db){toast('Not connected, so nothing can be saved yet.');return null;}
+  const ref=S.db.collection('leads').doc();
+  const body=Object.assign({name:'',phone:'',email:'',city:'',courses:[],subjects:[],airline:'',source:'',status:'new',owner:ui.me||'',nextFollowUp:today(),lostReason:'',studentId:'',log:[],createdAt:Date.now(),updatedAt:Date.now()},data);
+  if(note)body.log=[{t:Date.now(),by:ui.me||'',text:String(note).slice(0,500)}];
+  const ok=await write(()=>ref.set(body));if(!ok)return null;
+  if(!byId(S.leads,ref.id))S.leads.unshift(Object.assign({id:ref.id},clone(body)));
+  onData();return ref.id;
+}
+function patchEnr(s,enrId,fn,note){
+  const enrolments=clone(s.enrolments||[]);const e=enrolments.find(x=>x.id===enrId);if(!e)return;
+  fn(e);return saveDoc('students',s,{enrolments},note);
+}
+function newEnr(course,src,fee,start){return {id:rid(),course,subjects:course==='cpl'?(src.subjects||[]).slice():[],airline:course==='airline'?(src.airline||''):'',fee:+fee||0,start:start||today(),status:'active',payments:[],nextDue:'',orgId:'',hours:0,hoursTarget:course==='flying'?200:0,simDone:0,simTotal:0,stage:'',acType:'',progressAt:Date.now()};}
+
+/* connection */
+async function connect(){
+  const timer=setTimeout(()=>{if(!S.live){S.slow=true;renderStatus();renderView();}},10000);
+  let db=null;try{db=await window.claude.use('db');}catch(e){db=null;}
+  if(!db){clearTimeout(timer);S.noDb=true;renderStatus();renderView();return;}
+  S.db=db;
+  const onErr=()=>{clearTimeout(timer);S.dead=true;renderStatus();renderView();};
+  const checkLive=()=>{if(S.liveKeys.leads&&S.liveKeys.students&&S.liveKeys.orgs&&!S.live){S.live=true;S.slow=false;clearTimeout(timer);}renderStatus();};
+  const sub=(key,q)=>q.onSnapshot(snap=>{
+    S[key]=snap.docs.map(d=>Object.assign(clone(d.data()||{}),{id:d.id}));S.got[key]=true;
+    if(!snap.metadata||!snap.metadata.fromCache)S.liveKeys[key]=true;checkLive();onData();},onErr);
+  sub('leads',db.collection('leads').orderBy('updatedAt','desc').limit(1000));
+  sub('students',db.collection('students'));
+  sub('orgs',db.collection('orgs'));
+  sub('forms',db.collection('forms'));
+  db.doc('settings/app').onSnapshot(snap=>{
+    const d=snap.exists?clone(snap.data()||{}):{};
+    S.settings={brand:str(d.brand,60),team:Array.isArray(d.team)?d.team:[],templates:Array.isArray(d.templates)?d.templates:[],facts:str(d.facts,4000)};
+    if(!snap.metadata||!snap.metadata.fromCache)S.settingsLive=true;onData();},onErr);
+  try{S.sample=(await window.claude.use('sample'))||null;}catch(e){S.sample=null;}
+}
+let dataT=0,askedMe=false;
+function onData(){if(dataT)return;dataT=setTimeout(()=>{dataT=0;renderStatus();renderTabs();renderView(false);syncSheet();
+  if(S.live&&!ui.me&&!askedMe&&!ui.sheet&&team().length){askedMe=true;openSheet('pickMe',null);}},30);}
+
+/* chrome */
+function renderStatus(){
+  const n=$('net');n.className='net'+(S.live&&!S.dead?' live':'');
+  n.textContent=S.noDb?'Not connected':S.dead?'Disconnected':S.live?'Live':S.slow?'Saved copy':'Connecting';
+  $('meBtn').textContent=ui.me||'Who are you?';
+}
+function renderTabs(){
+  const t=today();const n=S.leads.filter(l=>isOpen(l)&&l.nextFollowUp&&l.nextFollowUp<=t&&(!ui.mine||!ui.me||l.owner===ui.me)).length;
+  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===ui.tab;b.setAttribute('aria-selected',on?'true':'false');
+    if(b.dataset.tab==='today'){b.replaceChildren('Today',n?h('span',{class:'n',text:n,'aria-label':n+' follow-ups due'}):'');}
+    if(b.dataset.tab==='forms'){const a=S.forms.filter(f=>f.mode==='ask').length;b.replaceChildren('Forms',a?h('span',{class:'n',text:a,'aria-label':a+' new forms to review'}):'');}});
+}
+function stateNote(){
+  if(S.noDb)return h('div',{class:'note'},'The app could not start. Reload the page.');
+  if(S.dead)return h('div',{class:'note'},'The connection to the shared data was lost. Close and reopen the app to reconnect.');
+  if(!S.got.leads)return h('div',{class:'note'},S.slow?'The data cannot be reached yet. It will load by itself once the connection is back.':'Loading records');
+  if(S.slow&&!S.live)return h('div',{class:'note'},'Showing a saved copy that may be out of date.');
+  return null;
+}
+const hasSamples=()=>S.leads.some(x=>x.sample)||S.students.some(x=>x.sample)||S.orgs.some(x=>x.sample);
+async function removeSamples(){
+  const jobs=[];for(const [col,arr] of [['leads',S.leads],['students',S.students],['orgs',S.orgs]])for(const r of arr)if(r.sample)jobs.push(col+'/'+r.id);
+  await write(async()=>{for(const p of jobs)await S.db.doc(p).delete();},'Sample records removed');
+}
+function sec(title,count){return h('h2',{class:'sec'},title,count!=null?h('i',{text:count}):null);}
+function mineChips(){if(!ui.me)return null;const set=v=>()=>{ui.mine=v;renderTabs();renderView(false);};
+  return h('div',{class:'chips'},h('button',{class:'chip',type:'button','aria-pressed':String(!ui.mine),onclick:set(false),text:'Everyone'}),h('button',{class:'chip',type:'button','aria-pressed':String(ui.mine),onclick:set(true),text:'Mine ('+ui.me+')'}));}
+
+/* strips */
+function leadStrip(l){
+  const t=today(),open=isOpen(l),due=l.nextFollowUp,over=open&&due&&due<t;
+  return h('button',{class:'strip',type:'button',style:'--st:var(--s-'+stKey(l.status)+')',onclick:()=>openSheet('lead',l.id)},
+    h('span',{class:'strip-top'},h('span',{class:'strip-name',text:l.name||'No name yet'}),l.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null,h('span',{class:'pill',text:ST[stKey(l.status)]})),
+    courseTags(l).length?h('span',{class:'tags'},courseTags(l).map(x=>h('span',{class:'tag',text:x}))):null,
+    h('span',{class:'strip-bot'},h('span',{class:'mono',text:l.phone||'No phone'}),l.owner?h('span',{text:'With '+l.owner}):null,
+      open?h('span',{class:'due'+(over?' over':due===t?' now':''),text:due?(over?'Overdue since ':'Follow up ')+fmtDate(due):'No follow-up date'}):null));
+}
+function stuStrip(s,extra){
+  const t=stuTotals(s),due=stuDue(s);
+  return h('button',{class:'strip',type:'button',style:'--st:var(--s-enrolled)',onclick:()=>openSheet('student',s.id)},
+    h('span',{class:'strip-top'},h('span',{class:'strip-name',text:s.name||'No name'}),s.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null),
+    h('span',{class:'tags'},(s.enrolments||[]).map(e=>h('span',{class:'tag',text:CS[e.course]||e.course}))),
+    h('span',{class:'strip-bot'},h('span',{class:'mono',text:'Paid '+money(t.paid)+' of '+money(t.fee)}),
+      t.bal>0?h('span',{class:'bad mono',text:money(t.bal)+' pending'}):h('span',{text:'Fees clear'}),
+      t.bal>0&&due?h('span',{class:'due'+(due<today()?' over':''),text:'Due '+fmtDate(due)}):null,extra?h('span',{text:extra}):null));
+}
+function orgStrip(o){
+  const ours=studentsAt(o.id).length,ac=+o.aircraft||0,st=+o.students||0;
+  return h('button',{class:'strip',type:'button',style:'--st:var(--s-'+stageOf(o)[2]+')',onclick:()=>openSheet('org',o.id)},
+    h('span',{class:'strip-top'},h('span',{class:'strip-name',text:o.name||'No name'}),o.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null,h('span',{class:'pill',text:stageOf(o)[1]})),
+    h('span',{class:'tags'},h('span',{class:'tag',text:o.type==='trto'?'TRTO':'Flying club'}),o.city?h('span',{class:'tag',text:o.city}):null,o.fleet?h('span',{class:'tag',text:o.fleet}):null),
+    h('span',{class:'strip-bot'},h('span',{class:'mono',text:ac?st+' students : '+ac+(o.type==='trto'?' sims':' aircraft')+' = '+(st/ac).toFixed(1)+' each':'Fleet ratio not set'}),h('span',{text:ours+' of ours here'}),o.mail&&o.mail.t?h('span',{class:'due'+(o.mail.dir==='in'?' now':''),text:o.mail.dir==='in'?'Emailed you '+dayOf(o.mail.t)+', not answered':'You emailed '+dayOf(o.mail.t)+', no reply yet'}):null));
+}
+const dayOf=t=>fmtDate(ymd(new Date(t)));
+function studentsAt(orgId){const out=[];for(const s of S.students)for(const e of s.enrolments||[])if(e.orgId===orgId)out.push({s,e});return out;}
+
+/* views */
+const VIEWS={
+ today:{list(){
+  const out=[],note=stateNote();if(note)out.push(note);if(!S.got.leads)return out;
+  const t=today(),mine=ui.mine&&ui.me;
+  const open=S.leads.filter(isOpen).filter(l=>!mine||l.owner===ui.me);
+  const overdue=open.filter(l=>l.nextFollowUp&&l.nextFollowUp<t).sort(byDue);
+  const due=open.filter(l=>l.nextFollowUp===t);
+  const fresh=open.filter(l=>l.status==='new'&&!(l.nextFollowUp&&l.nextFollowUp<=t));
+  const undated=open.filter(l=>!l.nextFollowUp&&l.status!=='new');
+  const fees=S.students.map(s=>({s,b:stuTotals(s).bal,d:stuDue(s)})).filter(x=>x.b>0).sort((a,b)=>(a.d||'9999')<(b.d||'9999')?-1:1);
+  const stale=[];for(const s of S.students)for(const e of s.enrolments||[])if((e.course==='flying'||e.course==='tr')&&(e.status||'active')==='active'&&Date.now()-(e.progressAt||s.createdAt||0)>30*864e5)stale.push({s,e});
+  if(hasSamples())out.push(h('div',{class:'note'},h('span',{text:'Records tagged Sample are examples to try things on.'}),h('button',{class:'btn btn-s',type:'button',onclick:removeSamples,text:'Remove samples'})));
+  out.push(mineChips());
+  out.push(h('div',{class:'tiles'},
+    h('div',{class:'tile'+(overdue.length?' hot':'')},h('b',{text:overdue.length}),h('span',{text:'Overdue follow-ups'})),
+    h('div',{class:'tile'},h('b',{text:due.length}),h('span',{text:'Due today'})),
+    h('div',{class:'tile'},h('b',{text:S.leads.filter(l=>l.status==='new'&&(!mine||l.owner===ui.me)).length}),h('span',{text:'New, not yet contacted'})),
+    h('div',{class:'tile'},h('b',{text:money(fees.reduce((a,x)=>a+x.b,0))}),h('span',{text:'Fees to collect'}))));
+  const add=(title,rows,fn)=>{if(rows.length){out.push(sec(title,rows.length));rows.slice(0,25).forEach(r=>out.push(fn(r)));if(rows.length>25)out.push(h('p',{class:'sub',text:'And '+(rows.length-25)+' more in the Leads tab.'}));}};
+  add('Overdue follow-ups',overdue,leadStrip);add('Follow up today',due,leadStrip);add('New enquiries',fresh,leadStrip);add('No follow-up date set',undated,leadStrip);
+  add('Fees to collect',fees,x=>stuStrip(x.s));
+  const mailWait=S.orgs.filter(o=>o.mail&&o.mail.dir==='in');
+  add('Schools waiting for your email reply',mailWait,orgStrip);
+  add('Training update needed',stale,x=>stuStrip(x.s,'No '+(CS[x.e.course]||'').toLowerCase()+' update in 30 days'));
+  if(!overdue.length&&!due.length&&!fresh.length&&!undated.length&&!fees.length&&!stale.length&&!mailWait.length)
+    out.push(h('p',{class:'empty',text:S.leads.length?'Nothing needs you right now.':'No records yet. Add your first lead, or read a WhatsApp chat to create one.'}));
+  return out;
+ }},
+ leads:{bar(){return [h('input',{class:'in',id:'q',type:'search',placeholder:'Search name, phone or city','aria-label':'Search leads',value:ui.q,oninput:e=>{ui.q=e.target.value;ui.limit=100;renderView(false);}})];},
+  list(){
+  const out=[],note=stateNote();if(note)out.push(note);if(!S.got.leads)return out;
+  const mine=ui.mine&&ui.me;const ff=ui.form?byId(S.forms,ui.form):null;const base=S.leads.filter(l=>(!mine||l.owner===ui.me)&&(!ff||l.formId===ff.id));
+  if(ff)out.push(h('div',{class:'note'},h('span',{text:'Showing responses from the form: '+ff.title}),h('button',{class:'btn btn-s',type:'button',onclick:()=>{ui.form='';renderView(false);},text:'Show all leads'})));
+  const cnt=k=>k==='all'?base.length:k==='open'?base.filter(isOpen).length:base.filter(l=>l.status===k).length;
+  out.push(mineChips());
+  out.push(h('div',{class:'chips scroll'},[['open','Open'],...STATUS,['all','All']].map(([k,l])=>h('button',{class:'chip',type:'button','aria-pressed':String(ui.st===k),onclick:()=>{ui.st=k;ui.limit=100;renderView(false);},text:l+' '+cnt(k)}))));
+  const q=ui.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  let rows=base.filter(l=>ui.st==='all'?true:ui.st==='open'?isOpen(l):l.status===ui.st);
+  if(q)rows=rows.filter(l=>(l.name||'').toLowerCase().includes(q)||(l.city||'').toLowerCase().includes(q)||(qd.length>=3&&String(l.phone||'').replace(/\D/g,'').includes(qd)));
+  if(ui.st==='open'||OPEN.includes(ui.st))rows=rows.slice().sort(byDue);
+  rows.slice(0,ui.limit).forEach(l=>out.push(leadStrip(l)));
+  if(rows.length>ui.limit)out.push(h('button',{class:'btn',type:'button',onclick:()=>{ui.limit+=100;renderView(false);},text:'Show more ('+(rows.length-ui.limit)+' left)'}));
+  if(!rows.length)out.push(h('p',{class:'empty',text:q?'No lead matches that search.':'No leads here yet.'}));
+  return out;
+ }},
+ forms:{list(){
+  const out=[],note=stateNote();if(note)out.push(note);if(!S.got.forms)return out;
+  const rows=S.forms.slice().sort((a,b)=>(b.lastTs||b.foundAt||0)-(a.lastTs||a.foundAt||0));
+  rows.filter(f=>f.mode!=='skip').forEach(f=>{
+    const mine=S.leads.filter(l=>l.formId===f.id),nw=mine.filter(l=>l.status==='new').length;
+    out.push(h('div',{class:'box'},
+      h('div',{class:'row between'},h('div',{class:'enr-name',text:f.title||'Untitled form'}),h('span',{class:'pill',style:'--st:var(--s-'+(f.mode==='leads'?'new':'contacted')+')',text:f.mode==='clubs'?'Adds flying clubs':f.mode==='trtos'?'Adds TRTOs':'Adds leads'})),
+      h('div',{class:'tags'},h('span',{class:'tag',text:(+f.total||0)+' response'+((+f.total||0)===1?'':'s')}),
+        f.mode==='leads'?STATUS.map(([k,l])=>{const c=mine.filter(x=>x.status===k).length;return c?h('span',{class:'tag',text:l+' '+c}):null;}):null,
+        f.lastTs?h('span',{class:'tag',text:'Latest '+fmtTime(f.lastTs)}):null),
+      nw?h('p',{class:'bad',text:nw+' not contacted yet'}):null,
+      h('div',{class:'row'},f.mode==='leads'?h('button',{class:'btn',type:'button',onclick:()=>{ui.form=f.id;ui.st='all';ui.q='';ui.tab='leads';renderTabs();renderView(true);},text:'Open these leads'})
+        :h('button',{class:'btn',type:'button',onclick:()=>{ui.tab='orgs';renderTabs();renderView(true);},text:'Open schools'}),
+        h('button',{class:'btn btn-ghost',type:'button',onclick:()=>openSheet('formEdit',f.id),text:'Settings'}))));
+  });
+  const skipped=rows.filter(f=>f.mode==='skip');
+  if(skipped.length)out.push(sec('Ignored forms',skipped.length),skipped.map(f=>h('button',{class:'strip',type:'button',onclick:()=>openSheet('formEdit',f.id)},h('span',{class:'strip-top'},h('span',{class:'strip-name',text:f.title||'Untitled form'})),h('span',{class:'strip-bot'},h('span',{text:'Tap to start adding its responses'})))));
+  if(!rows.length)out.push(h('div',{class:'note'},h('span',{text:'No Google Form has sent anything yet. Each form appears here by itself after it is connected.'}),h('button',{class:'btn btn-s',type:'button',onclick:()=>{ui.tab='setup';renderTabs();renderView(true);},text:'How to connect forms'})));
+  return out.flat();
+ }},
+ students:{bar(){return [h('div',{class:'row'},h('input',{class:'in',id:'sq',type:'search',placeholder:'Search students','aria-label':'Search students',value:ui.sq,style:'flex:1 1 180px',oninput:e=>{ui.sq=e.target.value;renderView(false);}}),
+    h('button',{class:'btn',type:'button',onclick:()=>openSheet('leadForm',{convert:true}),text:'Add existing student'}))];},
+  list(){
+  const out=[],note=stateNote();if(note)out.push(note);if(!S.got.students)return out;
+  const q=ui.sq.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  let rows=S.students.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  if(q)rows=rows.filter(s=>(s.name||'').toLowerCase().includes(q)||(qd.length>=3&&String(s.phone||'').replace(/\D/g,'').includes(qd)));
+  const tot=rows.reduce((a,s)=>{const t=stuTotals(s);a.p+=t.paid;a.b+=t.bal;return a;},{p:0,b:0});
+  if(rows.length)out.push(h('div',{class:'tiles'},h('div',{class:'tile'},h('b',{text:rows.length}),h('span',{text:'Students'})),h('div',{class:'tile'},h('b',{text:money(tot.p)}),h('span',{text:'Collected so far'})),h('div',{class:'tile'+(tot.b?' hot':'')},h('b',{text:money(tot.b)}),h('span',{text:'Still to collect'}))));
+  rows.forEach(s=>out.push(stuStrip(s)));
+  if(!rows.length)out.push(h('p',{class:'empty',text:q?'No student matches that search.':'No students yet. Mark a lead as Enrolled to move them here.'}));
+  return out;
+ }},
+ orgs:{bar(){return [h('button',{class:'btn',type:'button',onclick:()=>openSheet('orgForm',null),text:'Add a flying club or TRTO'})];},
+  list(){
+  const out=[],note=stateNote();if(note)out.push(note);if(!S.got.orgs)return out;
+  const rows=S.orgs.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const clubs=rows.filter(o=>o.type!=='trto'),tr=rows.filter(o=>o.type==='trto');
+  if(clubs.length){out.push(sec('Flying clubs',clubs.length));clubs.forEach(o=>out.push(orgStrip(o)));}
+  if(tr.length){out.push(sec('Type rating organisations',tr.length));tr.forEach(o=>out.push(orgStrip(o)));}
+  if(!rows.length)out.push(h('p',{class:'empty',text:'No clubs or TRTOs yet. Add one to track its fleet and your students there.'}));
+  return out;
+ }},
+ setup:{list(){
+  const out=[],note=stateNote();if(note)out.push(note);
+  const tm=team();
+  out.push(h('div',{class:'box'},h('h3',{text:'You are'}),
+    tm.length?h('select',{class:'in','aria-label':'Your name',value:tm.includes(ui.me)?ui.me:'',onchange:e=>{ui.me=e.target.value;lsSet('crm.me',ui.me);renderStatus();renderTabs();}},h('option',{value:'',text:'Pick your name'}),tm.map(n=>h('option',{value:n,text:n}))):h('p',{class:'sub',text:'Add the partner names below first, then pick yours here. It is remembered on this device.'}),
+    h('p',{class:'sub',text:'Your name goes on notes you add and fills the {me} slot in messages.'})));
+  out.push(h('div',{class:'box'},h('h3',{text:'Academy, team and messages'}),
+    h('p',{},h('b',{text:S.settings.brand||'Academy name not set'})),
+    h('div',{class:'tags'},tm.length?tm.map(n=>h('span',{class:'tag',text:n})):h('span',{class:'sub',text:'No partners added yet'})),
+    h('div',{class:'tags'},templates().map(t=>h('span',{class:'tag',text:t.name||'Message'}))),
+    h('button',{class:'btn',type:'button',onclick:()=>openSheet('setupForm',null),text:'Edit academy, team and messages'})));
+  if(!HOOK)call('GET','hook/info').then(j=>{HOOK=j.key||'';}).catch(()=>{});
+  out.push(h('div',{class:'box'},h('h3',{text:'Notifications on this phone'}),
+    h('p',{class:'sub',text:lsGet('crm.push')==='1'?'On. This phone is told when a new lead comes in from a form.':'Off. Turn them on to be told when a new lead comes in from a form. On iPhone, first add this app to the Home Screen (Share, then Add to Home Screen) and open it from there.'}),
+    h('div',{class:'row'},h('button',{class:'btn btn-sign',type:'button',onclick:enablePush,text:'Turn on notifications'}),h('button',{class:'btn',type:'button',onclick:()=>call('POST','push/test').then(j=>toast(j.sent?'Test sent to '+j.sent+' phone'+(j.sent>1?'s':'')+'.':'No phone has notifications turned on yet.'),()=>toast('Could not send the test.')),text:'Send a test'}))));
+  out.push(h('div',{class:'box'},h('h3',{text:'Connect your Google Forms (one time)'}),
+    h('ol',{class:'sub',style:'margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px'},
+      h('li',{text:'Tap Copy the script below.'}),
+      h('li',{text:'On a computer, open script.google.com signed in as the Google account that owns the forms, and start a New project.'}),
+      h('li',{text:'Delete what is there, paste the script, and save.'}),
+      h('li',{text:'Pick the function called start, press Run, and allow access when Google asks.'})),
+    h('p',{class:'sub',text:'From then on every form that has a response sheet is checked every 5 minutes, including forms you create later. New responses become leads and your phones are notified.'}),
+    h('button',{class:'btn',type:'button',onclick:()=>{if(!HOOK){toast('Still loading. Try again in a moment.');return;}try{navigator.clipboard.writeText(formScript()).then(()=>toast('Script copied. Paste it into script.google.com.'),()=>toast('Copying was blocked. Use a computer browser.'));}catch(e){toast('Copying was blocked. Use a computer browser.');}},text:'Copy the script'})));
+  out.push(h('div',{class:'box'},h('h3',{text:'Sign-in'}),h('p',{class:'sub',text:'Everyone uses one team password. Changing it signs every phone out.'}),
+    h('div',{class:'row'},h('button',{class:'btn',type:'button',onclick:()=>openSheet('pwForm',null),text:'Change team password'}),h('button',{class:'btn btn-ghost',type:'button',onclick:()=>call('POST','logout').then(()=>location.reload(),()=>location.reload()),text:'Sign out of this phone'}))));
+  out.push(h('div',{class:'box'},h('h3',{text:'Backup'}),h('p',{class:'sub',text:'Copies every lead as a table you can paste into a spreadsheet.'}),h('button',{class:'btn',type:'button',onclick:copyCsv,text:'Copy leads as CSV'})));
+  if(hasSamples())out.push(h('div',{class:'box'},h('h3',{text:'Sample records'}),h('button',{class:'btn',type:'button',onclick:removeSamples,text:'Remove samples'})));
+  return out;
+ }}
+};
+function copyCsv(){
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const head=['Name','Phone','Email','City','Status','Courses','Subjects','Airline','Source','Owner','Next follow-up','Reason not joining','Created'];
+  const rows=S.leads.map(l=>[l.name,l.phone,l.email,l.city,ST[stKey(l.status)],(l.courses||[]).map(c=>CN[c]||c).join('; '),(l.subjects||[]).join('; '),l.airline,l.source,l.owner,l.nextFollowUp,l.lostReason,l.createdAt?ymd(new Date(l.createdAt)):''].map(esc).join(','));
+  const text=[head.map(esc).join(','),...rows].join('\n');
+  try{navigator.clipboard.writeText(text).then(()=>toast('Copied '+rows.length+' leads. Paste into a spreadsheet.'),()=>toast('Copying was blocked in this view.'));}catch(e){toast('Copying was blocked in this view.');}
+}
+function renderView(full){
+  const v=VIEWS[ui.tab]||VIEWS.today;
+  if(full!==false){barEl.replaceChildren(...(v.bar?v.bar():[]));listEl.parentElement.parentElement.scrollTop=0;}
+  listEl.replaceChildren(...v.list().filter(Boolean));
+}
+function renderAll(){renderStatus();renderTabs();renderView(true);}
+
+/* sheets */
+const LIVE={lead:1,student:1,org:1};
+function openSheet(type,arg){ui.sheet={type,arg:arg==null?null:arg};ui.draft={};ui.sent=null;if(type==='ai')ai={files:[]};sheetEl.hidden=true;renderSheet();}
+function closeSheet(){ui.sheet=null;ui.draft={};ui.sent=null;ai=null;sheetStale=false;sheetEl.hidden=true;sheetBody.replaceChildren();}
+function renderSheet(){
+  if(!ui.sheet){sheetEl.hidden=true;return;}
+  const fn=SHEETS[ui.sheet.type];const c=fn?fn(ui.sheet.arg):null;
+  if(!c){if(S.live||S.noDb||!fn)closeSheet();return;}
+  const top=sheetBody.scrollTop,wasHidden=sheetEl.hidden;
+  sheetTitle.textContent=c.title;sheetBody.replaceChildren(...c.nodes.flat(2).filter(Boolean));
+  for(const k in ui.draft){const e=$(k);if(!e||!e.hasAttribute('data-draft'))continue;if(e.type==='checkbox')e.checked=!!ui.draft[k];else e.value=ui.draft[k];}
+  (c.after||[]).forEach(f=>f());
+  sheetEl.hidden=false;
+  if(wasHidden){sheetBody.scrollTop=0;sheetEl.querySelector('.card').focus();}else sheetBody.scrollTop=top;
+}
+function syncSheet(){
+  if(!ui.sheet)return;if(sheetEl.hidden){renderSheet();return;}
+  if(!LIVE[ui.sheet.type])return;
+  const a=document.activeElement;
+  if(a&&sheetBody.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){sheetStale=true;return;}
+  sheetStale=false;renderSheet();
+}
+const D={'data-draft':''};
+const field=(label,control,hint)=>h('label',{class:'f'},h('span',{text:label}),control,hint?h('span',{class:'sub',text:hint}):null);
+const opts=(list,blank)=>[blank!=null?h('option',{value:'',text:blank}):null,...list.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return h('option',{value:v,text:l});})];
+const ck=(id,label,checked,onchange)=>h('label',{class:'ck'},h('input',{type:'checkbox',id,'data-draft':'',checked:!!checked,onchange}),h('span',{text:label}));
+const numIn=(val,fn,label)=>h('input',{type:'number',inputmode:'decimal',min:'0',step:'any','aria-label':label,value:val?String(val):'',placeholder:'0',onchange:e=>fn(Math.max(0,+e.target.value||0))});
+function confirmBtn(label,again,fn,cls){const b=h('button',{type:'button',class:'btn btn-ghost '+(cls||''),text:label});let armed=false,tm;
+  b.addEventListener('click',()=>{if(!armed){armed=true;b.textContent=again;b.classList.add('armed');tm=setTimeout(()=>{armed=false;b.textContent=label;b.classList.remove('armed');},4000);}else{clearTimeout(tm);fn();}});return b;}
+function logList(rec){const log=(rec.log||[]).slice().reverse();
+  return log.length?h('ul',{class:'log'},log.map(x=>h('li',{},x.text||'',h('small',{text:fmtTime(x.t)+(x.by?' \u00B7 '+x.by:'')})))):h('p',{class:'sub',text:'No notes yet.'});}
+function ownerSelect(cur,fn,id){const tm=team();if(cur&&!tm.includes(cur))tm.push(cur);
+  return h('select',Object.assign({value:cur||'',onchange:fn?e=>fn(e.target.value):null},id?{id,'data-draft':''}:{}),opts(tm,'Nobody yet'));}
+
+/* message composer shared by lead and student sheets */
+function messageBox(rec,ctx,onSent,after){
+  const num=waNumber(rec.phone),tp=templates();
+  const start=ctx.startWith?Math.max(0,tp.findIndex(t=>t.name===ctx.startWith)):0;
+  const sel=h('select',{id:'wa-tpl','data-draft':'','aria-label':'Message template',value:String(start)},tp.map((t,i)=>h('option',{value:String(i),text:t.name||'Message '+(i+1)})));
+  const ta=h('textarea',{class:'in',id:'wa-msg','data-draft':'',rows:'5','aria-label':'Message text'});
+  const wa=h('a',{class:'btn btn-wa',target:'_blank',rel:'noopener noreferrer',text:'Open in WhatsApp'});
+  const okMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.email||'');
+  const mail=okMail?h('a',{class:'btn',target:'_blank',rel:'noopener noreferrer',text:'Open in email'}):null;
+  const sync=()=>{if(num)wa.href='https://wa.me/'+num+'?text='+encodeURIComponent(ta.value);
+    if(mail)mail.href='mailto:'+rec.email+'?subject='+encodeURIComponent(S.settings.brand||'Your enquiry')+'&body='+encodeURIComponent(ta.value);};
+  const fill=()=>{ta.value=fillTpl((tp[+sel.value]||tp[0]).text,rec,ctx);ui.draft['wa-msg']=ta.value;sync();};
+  sel.addEventListener('change',fill);ta.addEventListener('input',sync);
+  after.push(()=>{if(ui.draft['wa-msg']==null)ta.value=fillTpl((tp[+sel.value]||tp[0]).text,rec,ctx);sync();});
+  const mark=via=>()=>{ui.sent={id:rec.id,via,tpl:(tp[+sel.value]||tp[0]).name||'message'};setTimeout(()=>{sheetStale=false;renderSheet();},600);};
+  wa.addEventListener('click',mark('WhatsApp'));if(mail)mail.addEventListener('click',mark('Email'));
+  const asked=ui.sent&&ui.sent.id===rec.id;
+  return h('div',{class:'box'},h('h3',{text:'Send a message'}),
+    field('Template',sel),ta,
+    h('div',{class:'row'},num?wa:h('span',{class:'msg',text:'Add a phone number with country code to open WhatsApp.'}),mail,
+      h('button',{class:'btn btn-ghost',type:'button',text:'Copy text',onclick:()=>{try{navigator.clipboard.writeText(ta.value).then(()=>toast('Message copied'),()=>toast('Copying was blocked in this view.'));}catch(e){toast('Copying was blocked in this view.');}}})),
+    num?h('p',{class:'sub',text:'Opens your own WhatsApp on this device with the text filled in. You press send there.'}):null,
+    asked?h('div',{class:'note'},h('span',{text:'Did you send it?'}),h('span',{class:'row'},
+      h('button',{class:'btn btn-s btn-sign',type:'button',text:'Yes, log it',onclick:()=>{const s=ui.sent;ui.sent=null;onSent(s);}}),
+      h('button',{class:'btn btn-s',type:'button',text:'No',onclick:()=>{ui.sent=null;renderSheet();}}))):null);
+}
+
+const SHEETS={
+ lead(id){
+  const l=byId(S.leads,id);if(!l)return null;const after=[];
+  const setStatus=k=>{
+    if(k==='enrolled'){openSheet('convert',l.id);return;}
+    const patch={status:k};let msg='Marked '+ST[k];
+    if(k==='lost')patch.nextFollowUp='';
+    else if(!l.nextFollowUp||l.nextFollowUp<today()){patch.nextFollowUp=addDays(2);msg+='. Follow-up set for '+fmtDate(patch.nextFollowUp);}
+    saveDoc('leads',l,patch,'Status: '+ST[k],msg);};
+  const setDate=v=>saveDoc('leads',l,{nextFollowUp:v},v?'Follow-up set for '+fmtDate(v):'Follow-up cleared');
+  const noteIn=h('input',{class:'in',id:'note-in','data-draft':'',placeholder:'Add a note, e.g. asked for weekend batch','aria-label':'New note',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();addNote();}}});
+  const addNote=()=>{const v=noteIn.value.trim();if(!v)return;delete ui.draft['note-in'];noteIn.value='';saveDoc('leads',l,{},v);};
+  const stu=l.studentId?byId(S.students,l.studentId):null;
+  const nodes=[
+   h('div',{class:'box'},
+    h('div',{class:'row between'},h('span',{class:'mono big',text:l.phone||'No phone number'}),h('span',{class:'pill',style:'--st:var(--s-'+stKey(l.status)+')',text:ST[stKey(l.status)]})),
+    l.email?h('span',{class:'sub',text:l.email}):null,
+    h('div',{class:'tags'},courseTags(l).map(x=>h('span',{class:'tag',text:x})),l.city?h('span',{class:'tag',text:l.city}):null,l.source?h('span',{class:'tag',text:'Via '+l.source}):null,l.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null),
+    h('div',{class:'row'},waNumber(l.phone)?h('a',{class:'btn btn-s',href:'tel:+'+waNumber(l.phone),text:'Call'}):null,
+      h('button',{class:'btn btn-s',type:'button',onclick:()=>openSheet('leadForm',l.id),text:'Edit details'}),
+      stu?h('button',{class:'btn btn-s',type:'button',onclick:()=>{ui.tab='students';renderAll();openSheet('student',stu.id);},text:'Open student record'}):null)),
+   messageBox(l,{course:courseText(l)},s=>{const patch={lastContact:Date.now()};if(l.status==='new')patch.status='contacted';if(!l.nextFollowUp||l.nextFollowUp<=today())patch.nextFollowUp=addDays(2);
+      saveDoc('leads',l,patch,s.via+' sent: '+s.tpl,'Logged. Next follow-up '+fmtDate(patch.nextFollowUp||l.nextFollowUp));},after),
+   Array.isArray(l.form)&&l.form.length?h('div',{class:'box'},h('h3',{text:'Form answers'}),l.formTitle?h('p',{class:'sub',text:'From '+l.formTitle}):null,h('ul',{class:'log'},l.form.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
+   h('div',{class:'box'},h('h3',{text:'Where this stands'}),
+    h('div',{class:'seg'},STATUS.map(([k,label])=>h('button',{type:'button',style:'--st:var(--s-'+k+')','aria-pressed':String(l.status===k),onclick:()=>setStatus(k),text:label}))),
+    l.status==='lost'?field('Reason',h('select',{value:l.lostReason||'',onchange:e=>saveDoc('leads',l,{lostReason:e.target.value},'Reason: '+e.target.value)},opts(LOST,'Pick a reason'))):null),
+   isOpen(l)?h('div',{class:'box'},h('h3',{text:'Next follow-up'}),
+    h('div',{class:'row'},field('Date',h('input',{type:'date',value:l.nextFollowUp||'',onchange:e=>setDate(e.target.value)})),field('Handled by',ownerSelect(l.owner,v=>saveDoc('leads',l,{owner:v},'Assigned to '+(v||'nobody'))))),
+    h('div',{class:'chips'},[['Today',0],['Tomorrow',1],['In 3 days',3],['Next week',7]].map(([t,n])=>h('button',{class:'chip',type:'button',onclick:()=>setDate(addDays(n)),text:t})),h('button',{class:'chip',type:'button',onclick:()=>setDate(''),text:'Clear'}))):null,
+   h('div',{class:'box'},h('h3',{text:'Notes and history'}),h('div',{class:'row'},h('div',{style:'flex:1 1 180px'},noteIn),h('button',{class:'btn',type:'button',onclick:addNote,text:'Add note'})),logList(l)),
+   h('div',{class:'row'},confirmBtn('Delete this lead','Tap again to delete for everyone',async()=>{const ok=await write(()=>S.db.doc('leads/'+l.id).delete(),'Lead deleted');if(ok){S.leads=S.leads.filter(x=>x.id!==l.id);closeSheet();onData();}}))
+  ];
+  return {title:l.name||'Lead',nodes,after};
+ },
+
+ leadForm(arg){
+  const id=typeof arg==='string'?arg:null,thenConvert=!!(arg&&arg.convert);
+  const l=id?byId(S.leads,id):null;if(id&&!l)return null;
+  const v=l||{courses:[],subjects:[],owner:ui.me||'',nextFollowUp:today(),source:thenConvert?'':'WhatsApp'};
+  const name=h('input',{id:'lf-name',...D,value:v.name||'',autocomplete:'off'});
+  const phone=h('input',{id:'lf-phone',...D,type:'tel',inputmode:'tel',value:v.phone||'',placeholder:'98765 43210',autocomplete:'off'});
+  const email=h('input',{id:'lf-email',...D,type:'email',value:v.email||'',autocomplete:'off'});
+  const city=h('input',{id:'lf-city',...D,value:v.city||'',autocomplete:'off'});
+  const cks={},subs=[];
+  const subjWrap=h('div',{class:'box'},h('h3',{text:'Which CPL subjects?'}),h('div',{class:'chips'},SUBJ.map((s,i)=>{const c=ck('lf-s-'+i,s,(v.subjects||[]).includes(s));subs[i]=c.firstChild;return c;})),h('p',{class:'sub',text:'Leave all unticked for the complete six-subject course.'}));
+  const air=h('select',{id:'lf-airline',...D,value:v.airline||''},opts(AIRLINES,'Not decided'));
+  const airWrap=field('Which airline?',air);
+  const sync=()=>{subjWrap.hidden=!cks.cpl.checked;airWrap.hidden=!cks.airline.checked;};
+  const courseBox=h('div',{class:'chips'},COURSES.map(([k,label])=>{const c=ck('lf-c-'+k,label,(v.courses||[]).includes(k),sync);cks[k]=c.firstChild;return c;}));
+  const source=h('select',{id:'lf-source',...D,value:v.source||''},opts(SOURCES,'Not recorded'));
+  const owner=ownerSelect(v.owner,null,'lf-owner');
+  const date=h('input',{id:'lf-date',...D,type:'date',value:v.nextFollowUp||''});
+  const note=h('textarea',{id:'lf-note',...D,rows:'2',placeholder:l?'Optional note about this change':'What did they ask about?'});
+  const msg=h('div',{class:'msg err','aria-live':'polite'});
+  const btn=h('button',{class:'btn btn-sign',type:'submit',text:l?'Save changes':thenConvert?'Save and set up enrolment':'Add lead'});
+  const save=async force=>{
+    const data={name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),city:city.value.trim(),courses:COURSES.map(c=>c[0]).filter(k=>cks[k].checked),subjects:[],airline:'',source:source.value,owner:owner.value};
+    if(!thenConvert)data.nextFollowUp=date.value;
+    if(data.courses.includes('cpl')){const s=SUBJ.filter((x,i)=>subs[i].checked);data.subjects=s.length===6?[]:s;}
+    if(data.courses.includes('airline'))data.airline=air.value;
+    if(!data.name&&!data.phone){msg.textContent='Enter a name or a phone number.';return;}
+    if(!l&&!force&&phoneKey(data.phone)){const dup=S.leads.find(x=>phoneKey(x.phone)===phoneKey(data.phone));
+      if(dup){msg.replaceChildren('This number is already saved as '+(dup.name||'a lead')+'. ',h('button',{class:'btn btn-s',type:'button',onclick:()=>openSheet('lead',dup.id),text:'Open that lead'}),' ',h('button',{class:'btn btn-s',type:'button',onclick:()=>save(true),text:'Add anyway'}));return;}}
+    btn.disabled=true;const n=note.value.trim();
+    if(l){const ok=await saveDoc('leads',l,data,n||'Details edited','Saved');btn.disabled=false;if(ok)openSheet('lead',l.id);}
+    else{const nid=await createLead(data,n);btn.disabled=false;if(nid){if(thenConvert)openSheet('convert',nid);else{toast('Lead added');closeSheet();}}}
+  };
+  const form=h('form',{class:'stack',style:'gap:12px',novalidate:true,onsubmit:e=>{e.preventDefault();save(false);}},
+    h('div',{class:'row'},field('Name',name),field('Phone (WhatsApp)',phone)),
+    h('div',{class:'row'},field('Email',email),field('City',city)),
+    h('div',{class:'box'},h('h3',{text:'Interested in'}),courseBox),subjWrap,airWrap,
+    thenConvert?null:h('div',{class:'row'},field('Came from',source),field('Handled by',owner),field('First follow-up',date)),
+    thenConvert?null:field('Note',note),msg,btn);
+  return {title:l?'Edit '+(l.name||'lead'):thenConvert?'Add existing student':'New lead',nodes:[form],after:[sync]};
+ },
+
+ convert(id){
+  const l=byId(S.leads,id);if(!l)return null;
+  const stu=l.studentId?byId(S.students,l.studentId):null;
+  const cks={},fees={};
+  const rows=COURSES.map(([k,label])=>{const c=ck('cv-c-'+k,label,(l.courses||[]).includes(k));cks[k]=c.firstChild;
+    fees[k]=h('input',{id:'cv-f-'+k,...D,type:'number',inputmode:'decimal',min:'0',placeholder:'0'});
+    return h('div',{class:'row'},h('div',{style:'flex:1 1 170px'},c),field('Fee agreed (\u20B9)',fees[k]));});
+  const start=h('input',{id:'cv-start',...D,type:'date',value:today()});
+  const msg=h('div',{class:'msg err','aria-live':'polite'});
+  const btn=h('button',{class:'btn btn-sign',type:'button',text:stu?'Add to student record':'Create student record'});
+  btn.addEventListener('click',async()=>{
+    const sel=COURSES.map(c=>c[0]).filter(k=>cks[k].checked);if(!sel.length){msg.textContent='Tick at least one course.';return;}
+    btn.disabled=true;const enr=sel.map(k=>newEnr(k,l,fees[k].value,start.value));const names=sel.map(k=>CN[k]).join(', ');let sid;
+    if(stu){const ok=await saveDoc('students',stu,{enrolments:[...clone(stu.enrolments||[]),...enr]},'Enrolled in '+names);if(!ok){btn.disabled=false;return;}sid=stu.id;}
+    else{const ref=S.db?S.db.collection('students').doc():null;if(!ref){toast('Not connected, so nothing can be saved yet.');btn.disabled=false;return;}
+      const body={leadId:l.id,name:l.name||'',phone:l.phone||'',email:l.email||'',city:l.city||'',owner:l.owner||'',enrolments:enr,log:[{t:Date.now(),by:ui.me||'',text:'Enrolled in '+names}],createdAt:Date.now(),updatedAt:Date.now()};
+      if(l.sample)body.sample=true;
+      const ok=await write(()=>ref.set(body));if(!ok){btn.disabled=false;return;}
+      if(!byId(S.students,ref.id))S.students.push(Object.assign({id:ref.id},clone(body)));sid=ref.id;}
+    await saveDoc('leads',l,{status:'enrolled',studentId:sid,nextFollowUp:''},'Converted to student: '+names);
+    ui.tab='students';renderAll();openSheet('student',sid);toast('Student record ready. Add payments as they come in.');
+  });
+  return {title:'Enrol '+(l.name||'this lead'),nodes:[h('p',{class:'sub',text:'Tick what they are joining and the fee agreed for each. The lead moves to Students and keeps its history.'}),h('div',{class:'box'},rows),field('Start date',start),msg,btn]};
+ },
+
+ student(id){
+  const s=byId(S.students,id);if(!s)return null;const after=[];
+  const t=stuTotals(s);
+  const clubs=S.orgs.filter(o=>o.type!=='trto').map(o=>[o.id,o.name||'Club']),trtos=S.orgs.filter(o=>o.type==='trto').map(o=>[o.id,o.name||'TRTO']);
+  const enrCard=e=>{
+    const x=enrTotals(e),up=(fn,note)=>patchEnr(s,e.id,fn,note),prog=fn=>up(y=>{fn(y);y.progressAt=Date.now();});
+    const pid='p-'+e.id;
+    const amt=h('input',{id:pid+'-amt',...D,type:'number',inputmode:'decimal',min:'0',placeholder:'0'});
+    const pdate=h('input',{id:pid+'-date',...D,type:'date',value:today()});
+    const mode=h('select',{id:pid+'-mode',...D,value:'UPI'},opts(MODES));
+    const pnote=h('input',{id:pid+'-note',...D,placeholder:'Optional'});
+    const addPay=()=>{const a=+amt.value;if(!(a>0)){toast('Enter the amount received.');return;}
+      const p={id:rid(),amount:a,date:pdate.value||today(),mode:mode.value,note:pnote.value.trim().slice(0,120),by:ui.me||''};
+      [pid+'-amt',pid+'-date',pid+'-mode',pid+'-note'].forEach(k=>delete ui.draft[k]);amt.value='';pnote.value='';
+      up(y=>{y.payments=[...(y.payments||[]),p];},'Payment received: '+money(a)+' for '+(CS[e.course]||e.course));};
+    let training=null;
+    if(e.course==='flying')training=h('div',{class:'stack',style:'gap:10px'},h('h3',{text:'Flying progress'}),
+      h('div',{class:'row'},field('Flying club',h('select',{value:e.orgId||'',onchange:ev=>prog(y=>{y.orgId=ev.target.value;})},opts(clubs,'Not placed yet'))),field('Stage',h('select',{value:e.stage||'',onchange:ev=>prog(y=>{y.stage=ev.target.value;})},opts(FLY_STAGE,'Not set')))),
+      h('div',{class:'row'},field('Hours flown',numIn(e.hours,v=>prog(y=>{y.hours=v;}))),field('Hours required',numIn(e.hoursTarget,v=>prog(y=>{y.hoursTarget=v;})))),
+      h('div',{class:'meter','aria-hidden':'true'},h('i',{style:'width:'+Math.min(100,e.hoursTarget?(e.hours||0)/e.hoursTarget*100:0).toFixed(1)+'%'})),
+      h('p',{class:'sub',text:(e.hours||0)+' of '+(e.hoursTarget||0)+' hours. Last updated '+fmtTime(e.progressAt||s.createdAt||Date.now())}));
+    if(e.course==='tr')training=h('div',{class:'stack',style:'gap:10px'},h('h3',{text:'Type rating progress'}),
+      h('div',{class:'row'},field('TRTO',h('select',{value:e.orgId||'',onchange:ev=>prog(y=>{y.orgId=ev.target.value;})},opts(trtos,'Not placed yet'))),field('Aircraft',h('select',{value:e.acType||'',onchange:ev=>prog(y=>{y.acType=ev.target.value;})},opts(AC_TYPES,'Not set')))),
+      h('div',{class:'row'},field('Stage',h('select',{value:e.stage||'',onchange:ev=>prog(y=>{y.stage=ev.target.value;})},opts(TR_STAGE,'Not set'))),field('Sim sessions done',numIn(e.simDone,v=>prog(y=>{y.simDone=v;}))),field('Sim sessions planned',numIn(e.simTotal,v=>prog(y=>{y.simTotal=v;})))),
+      h('p',{class:'sub',text:'Last updated '+fmtTime(e.progressAt||s.createdAt||Date.now())}));
+    return h('div',{class:'box'},
+      h('div',{class:'row between'},h('div',{},h('div',{class:'enr-name',text:CN[e.course]||e.course}),enrDetail(e)?h('div',{class:'sub',text:enrDetail(e)}):null),
+        h('select',{class:'in in-s','aria-label':'Enrolment status',value:e.status||'active',onchange:ev=>up(y=>{y.status=ev.target.value;},(CS[e.course]||e.course)+' marked '+(ENR_ST.find(q=>q[0]===ev.target.value)||['',''])[1])},opts(ENR_ST))),
+      h('div',{class:'row'},field('Fee agreed (\u20B9)',numIn(e.fee,v=>up(y=>{y.fee=v;},'Fee for '+(CS[e.course]||e.course)+' set to '+money(v)))),field('Next payment due',h('input',{type:'date',value:e.nextDue||'',onchange:ev=>up(y=>{y.nextDue=ev.target.value;})}))),
+      h('div',{class:'money'},h('span',{},'Paid ',h('b',{class:'mono',text:money(x.paid)})),h('span',{class:x.bal>0?'bad':''},'Balance ',h('b',{class:'mono',text:money(x.bal)}))),
+      h('div',{class:'meter','aria-hidden':'true'},h('i',{style:'width:'+Math.min(100,x.fee?x.paid/x.fee*100:0).toFixed(1)+'%'})),
+      (e.payments||[]).length?h('ul',{class:'pays'},e.payments.map(p=>h('li',{},h('span',{},h('b',{class:'mono',text:money(p.amount)}),' \u00B7 '+(fmtDate(p.date)||p.date||'')+' \u00B7 '+(p.mode||'')+(p.note?' \u00B7 '+p.note:'')),
+        confirmBtn('Remove','Tap again to remove',()=>up(y=>{y.payments=(y.payments||[]).filter(q=>q.id!==p.id);},'Payment removed: '+money(p.amount)),'btn-s')))):null,
+      h('div',{class:'row'},field('Amount received (\u20B9)',amt),field('On',pdate),field('By',mode),field('Note',pnote)),
+      h('button',{class:'btn',type:'button',onclick:addPay,text:'Record payment'}),training);
+  };
+  const addSel=h('select',{class:'in',id:'st-add',...D,'aria-label':'Course to add',value:'cpl'},opts(COURSES.map(c=>[c[0],c[1]])));
+  const nodes=[
+   h('div',{class:'box'},
+    h('div',{class:'row between'},h('span',{class:'mono big',text:s.phone||'No phone number'}),s.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null),
+    h('div',{class:'money'},h('span',{},'Fees ',h('b',{class:'mono',text:money(t.fee)})),h('span',{},'Paid ',h('b',{class:'mono',text:money(t.paid)})),h('span',{class:t.bal>0?'bad':''},'Balance ',h('b',{class:'mono',text:money(t.bal)}))),
+    h('div',{class:'row'},waNumber(s.phone)?h('a',{class:'btn btn-s',href:'tel:+'+waNumber(s.phone),text:'Call'}):null,
+      field('Phone',h('input',{type:'tel',value:s.phone||'',onchange:e=>saveDoc('students',s,{phone:e.target.value.trim()})})),field('Handled by',ownerSelect(s.owner,v=>saveDoc('students',s,{owner:v}))))),
+   (s.enrolments||[]).map(enrCard),
+   h('div',{class:'row'},h('div',{style:'flex:1 1 180px'},addSel),h('button',{class:'btn',type:'button',text:'Add another course',onclick:()=>{const k=addSel.value;saveDoc('students',s,{enrolments:[...clone(s.enrolments||[]),newEnr(k,{},0,today())]},'Enrolled in '+CN[k]);}})),
+   messageBox(s,{course:(s.enrolments||[]).map(e=>CN[e.course]||e.course).join(' and ')||'your course',balance:t.bal,startWith:t.bal>0?'Fee reminder':''},x=>saveDoc('students',s,{},x.via+' sent: '+x.tpl,'Logged'),after),
+   h('div',{class:'box'},h('h3',{text:'History'}),logList(s)),
+   h('div',{class:'row'},confirmBtn('Delete this student','Tap again to delete for everyone',async()=>{const ok=await write(()=>S.db.doc('students/'+s.id).delete(),'Student deleted');if(ok){S.students=S.students.filter(x=>x.id!==s.id);closeSheet();onData();}}))
+  ];
+  return {title:s.name||'Student',nodes,after};
+ },
+
+ org(id){
+  const o=byId(S.orgs,id);if(!o)return null;
+  const ours=studentsAt(o.id),cur=stageOf(o)[0];
+  const setStage=(k,label)=>saveDoc('orgs',o,{stage:k,log:[...(o.log||[]),{t:Date.now(),by:ui.me||'',text:'Stage: '+label}].slice(-80)},null,'Marked '+label);
+  const noteIn=h('textarea',{class:'in',id:'og-note',...D,rows:'2',placeholder:'What happened? e.g. They replied with fees and batch dates','aria-label':'Update'});
+  const fileIn=h('input',{class:'in',id:'og-file',type:'file',accept:'image/*','aria-label':'Screenshot'});
+  const addBtn=h('button',{class:'btn btn-sign',type:'button',text:'Save update'});
+  addBtn.addEventListener('click',async()=>{const text=noteIn.value.trim(),f=fileIn.files&&fileIn.files[0];
+    if(!text&&!f){toast('Write a note or add a screenshot.');return;}
+    addBtn.disabled=true;let file='';
+    if(f){try{file=await uploadShot(f);}catch(e){toast('Could not save the screenshot. Try again.');addBtn.disabled=false;return;}}
+    delete ui.draft['og-note'];noteIn.value='';fileIn.value='';
+    await saveDoc('orgs',o,{log:[...(o.log||[]),{t:Date.now(),by:ui.me||'',text:(text||'Screenshot added').slice(0,500),file}].slice(-80)},null,'Update saved');addBtn.disabled=false;});
+  const log=(o.log||[]).slice().reverse();
+  const nodes=[
+   h('div',{class:'box'},
+    h('div',{class:'tags'},h('span',{class:'tag',text:o.type==='trto'?'TRTO':'Flying club'}),o.city?h('span',{class:'tag',text:o.city}):null,o.fleet?h('span',{class:'tag',text:o.fleet}):null,o.sample?h('span',{class:'tag tag-sample',text:'Sample'}):null),
+    o.contact||o.phone||o.email?h('p',{class:'sub',text:[o.contact,o.phone,o.email].filter(Boolean).join(' \u00B7 ')}):null,
+    h('div',{class:'row'},waNumber(o.phone)?h('a',{class:'btn btn-s',href:'tel:+'+waNumber(o.phone),text:'Call'}):null,h('button',{class:'btn btn-s',type:'button',onclick:()=>openSheet('orgForm',o.id),text:'Edit details'}))),
+   h('div',{class:'box'},h('h3',{text:'Where things stand'}),
+    h('div',{class:'seg'},ORG_STAGE.map(([k,label,c])=>h('button',{type:'button',style:'--st:var(--s-'+c+')','aria-pressed':String(cur===k),onclick:()=>setStage(k,label),text:label})))),
+   h('div',{class:'box'},h('h3',{text:'Add an update'}),noteIn,field('Screenshot of their email or message (optional)',fileIn),addBtn),
+   h('div',{class:'box'},h('h3',{text:'Updates'}),log.length?h('ul',{class:'log'},log.map(x=>h('li',{},x.text||'',h('small',{text:fmtTime(x.t)+(x.by?' \u00B7 '+x.by:'')}),
+      x.file&&/^[a-f0-9]{8,40}$/.test(x.file)?h('a',{href:'/api/file/'+x.file,target:'_blank',rel:'noopener'},h('img',{class:'shot',src:'/api/file/'+x.file,alt:'Screenshot',loading:'lazy'})):null))):h('p',{class:'sub',text:'Nothing logged yet.'})),
+   Array.isArray(o.formInfo)&&o.formInfo.length?h('div',{class:'box'},h('h3',{text:'Latest from the form'}),o.formTitle?h('p',{class:'sub',text:'From '+o.formTitle+'. Updates here when the sheet changes.'}):null,h('ul',{class:'log'},o.formInfo.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
+   h('div',{class:'box'},h('h3',{text:'Our students and their progress'}),ours.length?ours.map(({s,e})=>h('button',{class:'strip',type:'button',style:'--st:var(--s-enrolled)',onclick:()=>{ui.tab='students';renderAll();openSheet('student',s.id);}},
+      h('span',{class:'strip-top'},h('span',{class:'strip-name',text:s.name||'Student'})),
+      h('span',{class:'strip-bot'},h('span',{text:e.stage||'Stage not set'}),e.course==='flying'?h('span',{class:'mono',text:(e.hours||0)+' / '+(e.hoursTarget||0)+' h'}):h('span',{class:'mono',text:(e.simDone||0)+' / '+(e.simTotal||0)+' sim sessions'})))):h('p',{class:'sub',text:'None yet. Pick this organisation in a student\u2019s flying or type rating enrolment.'}))
+  ];
+  return {title:o.name||'School',nodes};
+ },
+
+ orgForm(id){
+  const pre=id&&typeof id==='object'?id.prefill:null;if(pre)id=null;
+  const o=id?byId(S.orgs,id):null;if(id&&!o)return null;const v=o||Object.assign({type:'club'},pre||{});
+  const type=h('select',{id:'of-type',...D,value:v.type==='trto'?'trto':'club'},opts([['club','Flying club'],['trto','Type rating organisation (TRTO)']]));
+  const f=(k,p)=>h('input',Object.assign({id:'of-'+k,...D,value:v[k]==null?'':String(v[k]),autocomplete:'off'},p||{}));
+  const name=f('name'),city=f('city'),contact=f('contact'),phone=f('phone',{type:'tel',inputmode:'tel'}),email=f('email',{type:'email'}),status=f('status',{placeholder:'e.g. Waiting for reply, Finalised'});
+  const fleet=f('fleet',{placeholder:'e.g. 4 x C172, 1 x DA42'}),aircraft=f('aircraft',{type:'number',inputmode:'numeric',min:'0'}),students=f('students',{type:'number',inputmode:'numeric',min:'0'});
+  const notes=h('textarea',{id:'of-notes',...D,rows:'3',value:v.notes||'',placeholder:'Fees, waiting time, weather downtime, maintenance'});
+  const msg=h('div',{class:'msg err','aria-live':'polite'});
+  const btn=h('button',{class:'btn btn-sign',type:'submit',text:o?'Save changes':'Add'});
+  const save=async()=>{
+    const data={type:type.value,name:name.value.trim(),city:city.value.trim(),contact:contact.value.trim(),phone:phone.value.trim(),email:email.value.trim(),status:status.value.trim().slice(0,60),fleet:fleet.value.trim(),aircraft:Math.max(0,+aircraft.value||0),students:Math.max(0,+students.value||0),notes:notes.value.trim()};
+    if(!data.name){msg.textContent='Enter the name.';return;}
+    btn.disabled=true;
+    if(o){const ok=await saveDoc('orgs',o,data,null,'Saved');btn.disabled=false;if(ok)openSheet('org',o.id);}
+    else{if(!S.db){toast('Not connected, so nothing can be saved yet.');btn.disabled=false;return;}
+      const ref=S.db.collection('orgs').doc();const body=Object.assign({createdAt:Date.now(),updatedAt:Date.now()},data);
+      const ok=await write(()=>ref.set(body),'Added');btn.disabled=false;if(ok){if(!byId(S.orgs,ref.id))S.orgs.push(Object.assign({id:ref.id},body));onData();openSheet('org',ref.id);}}
+  };
+  const nodes=[h('form',{class:'stack',style:'gap:12px',novalidate:true,onsubmit:e=>{e.preventDefault();save();}},
+    h('div',{class:'row'},field('Type',type),field('Name',name)),
+    h('div',{class:'row'},field('City or base',city),field('Contact person',contact),field('Phone',phone)),
+    h('div',{class:'row'},field('Email',email),field('Where things stand with them',status)),
+    h('div',{class:'box'},h('h3',{text:'Fleet and load'}),field('Fleet',fleet),
+      h('div',{class:'row'},field('Active aircraft or sims',aircraft),field('Students training there now',students)),
+      h('p',{class:'sub',text:(+v.aircraft>0)?'Currently '+((+v.students||0)/(+v.aircraft)).toFixed(1)+' students per aircraft. Updated '+fmtTime(v.updatedAt||Date.now())+'.':'Fill both numbers to see the student to aircraft ratio.'})),
+    field('Notes',notes),msg,btn),
+   o?h('div',{class:'row'},confirmBtn('Delete','Tap again to delete for everyone',async()=>{const ok=await write(()=>S.db.doc('orgs/'+o.id).delete(),'Deleted');if(ok){S.orgs=S.orgs.filter(x=>x.id!==o.id);closeSheet();onData();}})):null];
+  return {title:o?(o.name||'Organisation'):'Add a flying club or TRTO',nodes};
+ },
+
+ formEdit(id){
+  const f=byId(S.forms,id);if(!f)return null;
+  const mode=h('select',{id:'fe-mode',...D,value:f.mode==='ask'?'leads':f.mode},opts([['leads','Add each response as a lead'],['clubs','Add each response as a flying club'],['trtos','Add each response as a TRTO'],['skip','Ignore this form']]));
+  const cks={};const courseBox=h('div',{class:'chips'},COURSES.map(([k,label])=>{const c=ck('fe-c-'+k,label,(f.courses||[]).includes(k));cks[k]=c.firstChild;return c;}));
+  const air=h('select',{id:'fe-air',...D,value:f.airline||''},opts(AIRLINES,'Not set'));
+  const fixed=ck('fe-fixed','Always use these courses, even if the form asks which course',!!f.fixed);
+  const btn=h('button',{class:'btn btn-sign',type:'button',text:'Save'});
+  btn.addEventListener('click',async()=>{btn.disabled=true;
+    const ok=await saveDoc('forms',f,{mode:mode.value,courses:COURSES.map(c=>c[0]).filter(k=>cks[k].checked),airline:air.value,fixed:fixed.firstChild.checked},null,'Saved');
+    btn.disabled=false;if(ok)closeSheet();});
+  return {title:f.title||'Form',nodes:[field('What to do with responses',mode),h('div',{class:'box'},h('h3',{text:'Course for leads from this form'}),courseBox,field('Airline, for airline prep',air),fixed,
+    h('p',{class:'sub',text:'If nothing is ticked, the app reads the course from the form\u2019s own course question.'})),
+    h('p',{class:'sub',text:(+f.total||0)+' responses received so far. Changing this affects new responses only.'}),btn]};
+ },
+
+ pickMe(){
+  const tm=team();
+  return {title:'Who is using this phone?',nodes:[h('p',{class:'sub',text:'Pick your name once. It goes on your notes and on the leads you handle.'}),
+    h('div',{class:'pick'},tm.map(n=>h('button',{class:'btn'+(n===ui.me?' btn-sign':''),type:'button',onclick:()=>{ui.me=n;lsSet('crm.me',n);closeSheet();renderAll();toast('Hello '+n);},text:n})))]};
+ },
+ pwForm(){
+  const a=h('input',{id:'pw-old',type:'password',autocomplete:'current-password'}),b=h('input',{id:'pw-new',type:'password',autocomplete:'new-password'});
+  const msg=h('div',{class:'msg err','aria-live':'polite'}),btn=h('button',{class:'btn btn-sign',type:'submit',text:'Change password'});
+  return {title:'Change team password',nodes:[h('form',{class:'stack',style:'gap:12px',novalidate:true,onsubmit:async e=>{e.preventDefault();btn.disabled=true;msg.textContent='';
+    try{await call('POST','password',{old:a.value,new:b.value});closeSheet();toast('Password changed. Other phones must sign in again.');}catch(err){msg.textContent=err.message||'Could not change the password.';}btn.disabled=false;}},
+    field('Current password',a),field('New password (6 characters or more)',b),msg,btn)]};
+ },
+
+ setupForm(){
+  const brand=h('input',{id:'sf-brand',...D,value:S.settings.brand||'',placeholder:'Your academy name'});
+  const tm=h('textarea',{id:'sf-team',...D,rows:'5',value:team().join('\n'),placeholder:'One partner per line'});
+  const tp=templates().concat([{name:'',text:''},{name:'',text:''}]);
+  const rows=tp.map((t,i)=>({n:h('input',{class:'in',id:'sf-n-'+i,...D,value:t.name||'',placeholder:'Template name','aria-label':'Template '+(i+1)+' name'}),t:h('textarea',{class:'in',id:'sf-t-'+i,...D,rows:'3',value:t.text||'',placeholder:'Message text','aria-label':'Template '+(i+1)+' text'})}));
+  const btn=h('button',{class:'btn btn-sign',type:'button',text:'Save setup'});
+  btn.addEventListener('click',async()=>{
+    if(!S.settingsLive){toast('Still loading the current setup. Try again in a moment.');return;}
+    const data={brand:brand.value.trim().slice(0,60),team:[...new Set(tm.value.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,30),
+      templates:rows.map(r=>({name:r.n.value.trim().slice(0,40),text:r.t.value.trim().slice(0,1500)})).filter(x=>x.text).map((x,i)=>({name:x.name||'Message '+(i+1),text:x.text})),updatedAt:Date.now()};
+    btn.disabled=true;const ok=await write(()=>queue('settings/app',()=>S.db.doc('settings/app').set(data)),'Setup saved');btn.disabled=false;
+    if(ok){S.settings={brand:data.brand,team:data.team,templates:data.templates};closeSheet();onData();}
+  });
+  return {title:'Academy, team and messages',nodes:[field('Academy name',brand),field('Partners',tm,'These names appear in the Handled by lists.'),
+    h('div',{class:'box'},h('h3',{text:'Message templates'}),h('p',{class:'sub',text:'Slots you can use: {name} {course} {me} {brand} {balance}. Clear the text of a template to remove it.'}),rows.map(r=>h('div',{class:'stack'},r.n,r.t))),btn]};
+ },
+
+};
+
+/* wiring and start */
+function wire(){
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ui.tab=b.dataset.tab;ui.limit=100;renderTabs();renderView(true);}));
+  $('meBtn').addEventListener('click',()=>openSheet('pickMe',null));
+  $('addLead').addEventListener('click',()=>openSheet('leadForm',null));
+  $('sheetClose').addEventListener('click',closeSheet);
+  sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet();});
+  sheetBody.addEventListener('input',e=>{const t=e.target;if(t.id&&t.hasAttribute('data-draft'))ui.draft[t.id]=t.type==='checkbox'?t.checked:t.value;});
+  sheetBody.addEventListener('focusout',()=>{if(sheetStale)setTimeout(()=>{if(sheetStale)syncSheet();},150);});
+}
+function start(d){
+  if(d&&typeof d==='object'){for(const k of ['tab','st','q','sq','mine','form','sheet','draft'])if(d[k]!=null)ui[k]=d[k];}
+  if(!VIEWS[ui.tab])ui.tab='today';if(ui.sheet&&(!SHEETS[ui.sheet.type]||ui.sheet.type==='ai'))ui.sheet=null;
+  ui.me=lsGet('crm.me');wire();renderAll();
+  if(window.claude&&window.claude.use)connect();else{S.noDb=true;renderAll();}
+}
+/* standalone: talks to this app's own server */
+let HOOK='';
+async function call(method,path,body){
+  let r;try{r=await fetch('/api/'+path,{method,credentials:'same-origin',headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});}catch(e){throw {code:'unavailable',message:'No connection.'};}
+  let j={};try{j=await r.json();}catch(e){}
+  if(r.status===401&&!/^(login|setup|password)$/.test(path)){showGate('login');throw {code:'revoked',message:'Signed out.'};}
+  if(!r.ok)throw {code:r.status===400||r.status===404||r.status===413?'invalid_argument':r.status===401?'denied':'unavailable',message:j.error||''};
+  return j;
+}
+const store={},listeners=[];let since=0,pulling=false,pulled=false,started=false,gateMode='login';
+const coll=c=>store[c]||(store[c]=new Map());
+function mergeDeep(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))mergeDeep(a[k],b[k]);else a[k]=b[k];}return a;}
+function emitOne(l){
+  if(l.id!=null){const r=coll(l.c).get(l.id);l.cb({id:l.id,exists:!!r,data:()=>r?r.data:undefined,metadata:{fromCache:false}});return;}
+  let docs=[...coll(l.c).entries()].map(([id,r])=>({id,exists:true,data:()=>r.data}));
+  if(l.order)docs.sort((a,b)=>{const x=a.data()[l.order[0]],y=b.data()[l.order[0]];return (x<y?-1:x>y?1:0)*(l.order[1]==='desc'?-1:1);});
+  if(l.lim)docs=docs.slice(0,l.lim);
+  l.cb({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}});
+}
+const emit=cs=>listeners.forEach(l=>{if(!cs||cs.has(l.c))emitOne(l);});
+async function pull(){
+  if(pulling)return;pulling=true;
+  try{const full=!since,j=await call('GET','sync?since='+(full?0:Math.max(1,since-3000))),changed=new Set();
+    if(full){const seen={};for(const d of j.docs||[])(seen[d.c]||(seen[d.c]=new Set())).add(d.id);
+      for(const c in store)for(const [id,r] of store[c])if(r.u!==Infinity&&!(seen[c]&&seen[c].has(id))){store[c].delete(id);changed.add(c);}}
+    for(const d of j.docs||[]){const m=coll(d.c),cur=m.get(d.id);
+      if(d.deleted){if(cur&&cur.u<d.u){m.delete(d.id);changed.add(d.c);}}
+      else if(!cur||cur.u<d.u){m.set(d.id,{data:d.data,u:d.u});changed.add(d.c);}}
+    if(j.now>since)since=j.now;else if(full)since=1;
+    if(!pulled){pulled=true;emit(null);}else if(changed.size)emit(changed);
+  }catch(e){}finally{pulling=false;}
+}
+function docRef(c,id){
+  const url='doc/'+c+'/'+encodeURIComponent(id),one=new Set([c]);
+  const fail=e=>{const r=coll(c).get(id);if(r)r.u=0;since=0;pull();throw e;};
+  return {id,path:c+'/'+id,
+    async get(){const r=coll(c).get(id);return {id,exists:!!r,data:()=>r?r.data:undefined,metadata:{fromCache:false}};},
+    async set(data){const d=clone(data);coll(c).set(id,{data:d,u:Infinity});emit(one);try{const j=await call('PUT',url,d);const r=coll(c).get(id);if(r&&r.u===Infinity)r.u=j.u;}catch(e){fail(e);}},
+    async update(data){const r=coll(c).get(id);if(!r)throw {code:'invalid_argument'};const d=clone(data);r.data=mergeDeep(clone(r.data),d);r.u=Infinity;emit(one);
+      try{const j=await call('PATCH',url,d);const x=coll(c).get(id);if(x&&x.u===Infinity)x.u=j.u;}catch(e){fail(e);}},
+    async delete(){coll(c).delete(id);emit(one);try{await call('DELETE',url);}catch(e){fail(e);}},
+    onSnapshot(cb){const l={c,id,cb};listeners.push(l);if(pulled)emitOne(l);return ()=>{};}};
+}
+function query(c,order,lim){return {path:c,orderBy:(f,dir)=>query(c,[f,dir||'asc'],lim),limit:n=>query(c,order,n),doc:id=>docRef(c,id||rid()+rid()),
+  onSnapshot(cb){const l={c,cb,order,lim};listeners.push(l);if(pulled)emitOne(l);return ()=>{};}};}
+const db={collection:c=>query(c),doc:p=>{const i=p.indexOf('/');return docRef(p.slice(0,i),p.slice(i+1));}};
+
+function showGate(mode){
+  gateMode=mode;$('gate').hidden=false;$('gateField').hidden=false;$('gateBtn').hidden=false;$('gateMsg').textContent='';
+  $('gateTitle').textContent=mode==='setup'?'Create the team password':'Sign in';
+  $('gateHelp').textContent=mode==='setup'?'Everyone on the team will use this one password. Choose at least 6 characters and share it only with your partners.':'Enter the team password.';
+  $('gatePw').autocomplete=mode==='setup'?'new-password':'current-password';$('gatePw').value='';$('gateBtn').textContent=mode==='setup'?'Create and continue':'Sign in';
+}
+function enter(){
+  $('gate').hidden=true;
+  if(!started){started=true;window.claude={use:async n=>n==='db'?db:null};start({});}
+  since=0;pull();
+}
+$('gateForm').addEventListener('submit',async e=>{e.preventDefault();const pw=$('gatePw').value;if(!pw){$('gateMsg').textContent='Type the password.';return;}
+  $('gateBtn').disabled=true;$('gateMsg').textContent='';
+  try{await call('POST',gateMode,{password:pw});$('gatePw').value='';enter();}
+  catch(err){$('gateMsg').textContent=err.message||(err.code==='unavailable'?'No connection. Try again.':'That did not work. Try again.');}
+  $('gateBtn').disabled=false;});
+call('GET','state').then(st=>{if(st.authed)enter();else showGate(st.hasPassword?'login':'setup');},()=>{$('gateTitle').textContent='Cannot reach the server';$('gateHelp').textContent='Check your internet connection and reload the page.';});
+setInterval(()=>{if(started&&$('gate').hidden&&document.visibilityState!=='hidden')pull();},12000);
+document.addEventListener('visibilitychange',()=>{if(started&&$('gate').hidden&&document.visibilityState==='visible')pull();});
+
+async function uploadShot(file){
+  let blob=file;
+  try{const bmp=await createImageBitmap(file),k=Math.min(1,1500/Math.max(bmp.width,bmp.height));const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);blob=(await new Promise(r=>cv.toBlob(r,'image/jpeg',0.72)))||file;}catch(e){}
+  if(blob.size>900000)throw new Error('too large');
+  const r=await fetch('/api/file',{method:'POST',credentials:'same-origin',headers:{'content-type':blob.type||'image/jpeg'},body:blob});
+  if(!r.ok)throw new Error('upload failed');return (await r.json()).id;
+}
+/* phone notifications */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+async function enablePush(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('This browser cannot show notifications. On iPhone, add the app to the Home Screen first and open it from there.');return;}
+  try{
+    const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications were not allowed. Allow them in the phone settings for this app.');return;}
+    const reg=await navigator.serviceWorker.ready,key=(await call('GET','push/key')).key;
+    const pad='='.repeat((4-key.length%4)%4),raw=atob((key+pad).replace(/-/g,'+').replace(/_/g,'/'));
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,ch=>ch.charCodeAt(0))});
+    await call('POST','push/sub',{endpoint:sub.endpoint,name:ui.me});
+    lsSet('crm.push','1');toast('Notifications are on for this phone.');renderView(false);
+  }catch(e){console.error(e);toast('Could not turn on notifications on this phone.');}
+}
+function formScript(){return [
+"// CRM link for Google Forms. Checks every response sheet in this Google account every 5 minutes",
+"// and sends new responses to the CRM. Run the function called start once.",
+"var CRM_URL = '"+location.origin+"/api/hook/form?key="+HOOK+"';",
+"",
+"function checkForms() {",
+"  var props = PropertiesService.getScriptProperties();",
+"  var files = DriveApp.searchFiles(\"mimeType = 'application/vnd.google-apps.spreadsheet' and title contains '(Responses)' and trashed = false\");",
+"  while (files.hasNext()) {",
+"    var file = files.next(), id = file.getId();",
+"    try {",
+"      var sheet = SpreadsheetApp.openById(id).getSheets()[0];",
+"      var last = sheet.getLastRow(), done = Number(props.getProperty(id) || 1);",
+"      while (last > done) {",
+"        var cols = sheet.getLastColumn(), to = Math.min(last, done + 20);",
+"        var headers = sheet.getRange(1, 1, 1, cols).getDisplayValues()[0];",
+"        var values = sheet.getRange(done + 1, 1, to - done, cols).getDisplayValues();",
+"        var rows = values.map(function (v, i) { return { n: done + 1 + i, values: v }; });",
+"        var res = UrlFetchApp.fetch(CRM_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,",
+"          payload: JSON.stringify({ form: file.getName().replace(/\\s*\\(Responses\\)\\s*$/i, ''), sheetId: id, headers: headers, rows: rows }) });",
+"        if (res.getResponseCode() !== 200) break;",
+"        done = to; props.setProperty(id, String(done));",
+"      }",
+"    } catch (err) { console.log(file.getName() + ': ' + err); }",
+"  }",
+"}",
+"",
+"function start() {",
+"  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });",
+"  ScriptApp.newTrigger('checkForms').timeBased().everyMinutes(5).create();",
+"  checkForms();",
+"}"].join('\n');}
+})();
+</script>
+</body>
+</html>
