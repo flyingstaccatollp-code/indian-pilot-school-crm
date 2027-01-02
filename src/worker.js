@@ -3,7 +3,7 @@
 
 const TEAM = ['Rahul', 'Deepak', 'Dheeraj', 'Utkarsh', 'Vamsi'];
 const COLLECTIONS = new Set(['leads', 'students', 'orgs', 'forms', 'settings']);
-const COURSES = ['cpl', 'atpl', 'flying', 'airline', 'tr'];
+const COURSES = ['cpl', 'atpl', 'flying', 'airline', 'tr', 'rtr'];
 const SUBJ_RE = [[/nav/i, 'Air Navigation'], [/meteor/i, 'Aviation Meteorology'], [/regul/i, 'Air Regulations'], [/tech\w*\s+gen/i, 'Technical General'], [/tech\w*\s+spec/i, 'Technical Specific'], [/rtr/i, 'RTR (A)']];
 
 let ready = false;
@@ -118,7 +118,7 @@ async function notify(env, title, body) {
 const phoneKey = p => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
 const cell = (row, i) => i < 0 ? '' : String(row[i] == null ? '' : row[i]).trim();
 const slug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-function guessCourses(t) { const o = []; if (/cpl|ground/i.test(t)) o.push('cpl'); if (/atpl/i.test(t)) o.push('atpl'); if (/flying|fto|cadet/i.test(t)) o.push('flying'); if (/airline|akasa|indigo|air india|interview|crash/i.test(t)) o.push('airline'); if (/type rat|trto|\bsim/i.test(t)) o.push('tr'); return o; }
+function guessCourses(t) { const o = []; if (/cpl/i.test(t) || (/ground/i.test(t) && !/atpl/i.test(t))) o.push('cpl'); if (/atpl/i.test(t)) o.push('atpl'); if (/flying|fto|cadet/i.test(t)) o.push('flying'); if (/airline|akasa|indigo|air india|interview|crash/i.test(t)) o.push('airline'); if (/type rat|trto|\bsim/i.test(t)) o.push('tr'); if (/\brtr\b/i.test(t)) o.push('rtr'); return o; }
 function guessAirline(t) { return /akasa/i.test(t) ? 'Akasa Air' : /indigo/i.test(t) ? 'IndiGo' : /air india express/i.test(t) ? 'Air India Express' : /air india/i.test(t) ? 'Air India' : ''; }
 function parseTs(v) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || ''));
@@ -145,6 +145,8 @@ function rowToLead(form, head, row) {
   const airline = courses.includes('airline') ? (guessAirline(interest) || form.airline || guessAirline(form.title || '')) : '';
   return { name: cell(row, iName).slice(0, 80), phone: (phoneKey(wa) ? wa : ph).slice(0, 24), email: cell(row, iEm).slice(0, 120), city: [cell(row, iCity), cell(row, iState)].filter(Boolean).join(', ').slice(0, 80), courses, subjects, airline, form: pairs(head, row, 24) };
 }
+// When a form is renamed in Google, keep its earlier names so old history lines can show the new one.
+function renameForm(form, name) { if (form.title && form.title !== name) form.aka = [...new Set([...(form.aka || []), form.title])].slice(-8); form.title = name; }
 async function formsList(env, list) {
   // The Google script sends the list of all forms on every run, so new forms and their share links show up by themselves.
   const now = Date.now(), stmts = [];
@@ -157,7 +159,8 @@ async function formsList(env, list) {
     if (!form) form = { mode: /fto|trto|flying club/i.test(name + ' ' + formTitle) ? (/trto/i.test(name + ' ' + formTitle) ? 'trtos' : 'clubs') : 'leads', rows: 0, lastTs: 0, courses: guessCourses(name), airline: guessAirline(name), fixed: false, foundAt: now };
     const sig = o => JSON.stringify([o.title, o.formTitle, o.url, o.editUrl, o.open, o.total]);
     const before = sig(form);
-    Object.assign(form, { title: name, formTitle, url: link(f.url), editUrl: link(f.editUrl), open: f.open !== false, total: Math.max(0, +f.responses || 0) });
+    renameForm(form, name);
+    Object.assign(form, { formTitle, url: link(f.url), editUrl: link(f.editUrl), open: f.open !== false, total: Math.max(0, +f.responses || 0) });
     if (sig(form) !== before) { form.updatedAt = now; stmts.push(env.DB.prepare('INSERT INTO docs (c, id, data, u, deleted) VALUES (?, ?, ?, ?, 0) ON CONFLICT(c, id) DO UPDATE SET data = excluded.data, u = excluded.u, deleted = 0').bind('forms', id, JSON.stringify(form), now)); }
   }
   if (stmts.length) await env.DB.batch(stmts);
@@ -172,7 +175,7 @@ async function formHook(env, body) {
   const title = String(body.form || 'Google Form').slice(0, 120);
   let form = await getDoc(env, 'forms', sheetId);
   if (!form) form = { title, mode: head.some(x => /fto name|trto name/i.test(x)) ? (/trto/i.test(title) ? 'trtos' : 'clubs') : 'leads', rows: 0, total: 0, lastTs: 0, courses: guessCourses(title), airline: guessAirline(title), fixed: false, foundAt: Date.now() };
-  form.title = title;
+  renameForm(form, title);
   const added = [], stmts = [], now = Date.now();
   if (form.removed) return json({ ok: true, added: 0 });
   if (form.mode === 'leads') {

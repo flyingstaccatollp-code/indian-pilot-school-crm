@@ -178,7 +178,7 @@ textarea{resize:vertical}
 (()=>{'use strict';
 const STATUS=[['new','New'],['contacted','Contacted'],['query','Has doubts'],['confirmed','Confirmed'],['enrolled','Enrolled'],['lost','Not joining']];
 const ST=Object.fromEntries(STATUS), OPEN=['new','contacted','query','confirmed'];
-const COURSES=[['cpl','DGCA CPL classes','CPL'],['atpl','ATPL prep','ATPL'],['flying','Flying placement','Flying'],['airline','Airline prep','Airline prep'],['tr','Type rating classes','Type rating']];
+const COURSES=[['cpl','DGCA CPL classes','CPL'],['atpl','ATPL prep','ATPL'],['flying','Flying placement','Flying'],['airline','Airline prep','Airline prep'],['tr','Type rating classes','Type rating'],['rtr','RTR classes','RTR']];
 const CN=Object.fromEntries(COURSES.map(c=>[c[0],c[1]])), CS=Object.fromEntries(COURSES.map(c=>[c[0],c[2]]));
 const SUBJ=['Air Navigation','Aviation Meteorology','Air Regulations','Technical General','Technical Specific','RTR (A)'];
 const AIRLINES=['Air India','Air India Express','Akasa Air','IndiGo','Other'];
@@ -529,8 +529,11 @@ const ck=(id,label,checked,onchange)=>h('label',{class:'ck'},h('input',{type:'ch
 const numIn=(val,fn,label)=>h('input',{type:'number',inputmode:'decimal',min:'0',step:'any','aria-label':label,value:val?String(val):'',placeholder:'0',onchange:e=>fn(Math.max(0,+e.target.value||0))});
 function confirmBtn(label,again,fn,cls){const b=h('button',{type:'button',class:'btn btn-ghost '+(cls||''),text:label});let armed=false,tm;
   b.addEventListener('click',()=>{if(!armed){armed=true;b.textContent=again;b.classList.add('armed');tm=setTimeout(()=>{armed=false;b.textContent=label;b.classList.remove('armed');},4000);}else{clearTimeout(tm);fn();}});return b;}
+function formName(id,fallback){const f=S.forms.find(x=>x.id===id);return (f&&f.title)||fallback||'';}
+function logText(t){t=t||'';const m=/^(Came in through the form|Also filled the form): (.*)$/.exec(t);if(!m||S.forms.some(f=>f.title===m[2]))return t;
+  const hit=S.forms.filter(f=>f.title&&((f.aka||[]).includes(m[2])||f.formTitle===m[2]));return hit.length===1?m[1]+': '+hit[0].title:t;}
 function logList(rec){const log=(rec.log||[]).slice().reverse();
-  return log.length?h('ul',{class:'log'},log.map(x=>h('li',{},x.text||'',h('small',{text:fmtTime(x.t)+(x.by?' \u00B7 '+x.by:'')})))):h('p',{class:'sub',text:'No notes yet.'});}
+  return log.length?h('ul',{class:'log'},log.map(x=>h('li',{},logText(x.text),h('small',{text:fmtTime(x.t)+(x.by?' \u00B7 '+x.by:'')})))):h('p',{class:'sub',text:'No notes yet.'});}
 function ownerSelect(cur,fn,id){const tm=team();if(cur&&!tm.includes(cur))tm.push(cur);
   return h('select',Object.assign({value:cur||'',onchange:fn?e=>fn(e.target.value):null},id?{id,'data-draft':''}:{}),opts(tm,'Nobody yet'));}
 
@@ -584,7 +587,7 @@ const SHEETS={
       stu?h('button',{class:'btn btn-s',type:'button',onclick:()=>{ui.tab='students';renderAll();openSheet('student',stu.id);},text:'Open student record'}):null)),
    messageBox(l,{course:courseText(l)},s=>{const patch={lastContact:Date.now()};if(l.status==='new')patch.status='contacted';if(!l.nextFollowUp||l.nextFollowUp<=today())patch.nextFollowUp=addDays(2);
       saveDoc('leads',l,patch,s.via+' sent: '+s.tpl,'Logged. Next follow-up '+fmtDate(patch.nextFollowUp||l.nextFollowUp));},after),
-   Array.isArray(l.form)&&l.form.length?h('div',{class:'box'},h('h3',{text:'Form answers'}),l.formTitle?h('p',{class:'sub',text:'From '+l.formTitle}):null,h('ul',{class:'log'},l.form.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
+   Array.isArray(l.form)&&l.form.length?h('div',{class:'box'},h('h3',{text:'Form answers'}),formName(l.formId,l.formTitle)?h('p',{class:'sub',text:'From '+formName(l.formId,l.formTitle)}):null,h('ul',{class:'log'},l.form.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
    h('div',{class:'box'},h('h3',{text:'Where this stands'}),
     h('div',{class:'seg'},STATUS.map(([k,label])=>h('button',{type:'button',style:'--st:var(--s-'+k+')','aria-pressed':String(l.status===k),onclick:()=>setStatus(k),text:label}))),
     l.status==='lost'?field('Reason',h('select',{value:l.lostReason||'',onchange:e=>saveDoc('leads',l,{lostReason:e.target.value},'Reason: '+e.target.value)},opts(LOST,'Pick a reason'))):null),
@@ -739,7 +742,7 @@ const SHEETS={
    h('div',{class:'box'},h('h3',{text:'Add an update'}),noteIn,field('Screenshot of their email or message (optional)',fileIn),addBtn),
    h('div',{class:'box'},h('h3',{text:'Updates'}),log.length?h('ul',{class:'log'},log.map(x=>h('li',{},x.text||'',h('small',{text:fmtTime(x.t)+(x.by?' \u00B7 '+x.by:'')}),
       x.file&&/^[a-f0-9]{8,40}$/.test(x.file)?h('a',{href:'/api/file/'+x.file,target:'_blank',rel:'noopener'},h('img',{class:'shot',src:'/api/file/'+x.file,alt:'Screenshot',loading:'lazy'})):null))):h('p',{class:'sub',text:'Nothing logged yet.'})),
-   Array.isArray(o.formInfo)&&o.formInfo.length?h('div',{class:'box'},h('h3',{text:'Latest from the form'}),o.formTitle?h('p',{class:'sub',text:'From '+o.formTitle+'. Updates here when the sheet changes.'}):null,h('ul',{class:'log'},o.formInfo.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
+   Array.isArray(o.formInfo)&&o.formInfo.length?h('div',{class:'box'},h('h3',{text:'Latest from the form'}),formName(o.formId,o.formTitle)?h('p',{class:'sub',text:'From '+formName(o.formId,o.formTitle)+'. Updates here when the sheet changes.'}):null,h('ul',{class:'log'},o.formInfo.map(x=>h('li',{},String((x&&x.a)||''),h('small',{text:String((x&&x.q)||'')}))))):null,
    h('div',{class:'box'},h('h3',{text:'Our students and their progress'}),ours.length?ours.map(({s,e})=>h('button',{class:'strip',type:'button',style:'--st:var(--s-enrolled)',onclick:()=>{ui.tab='students';renderAll();openSheet('student',s.id);}},
       h('span',{class:'strip-top'},h('span',{class:'strip-name',text:s.name||'Student'})),
       h('span',{class:'strip-bot'},h('span',{text:e.stage||'Stage not set'}),e.course==='flying'?h('span',{class:'mono',text:(e.hours||0)+' / '+(e.hoursTarget||0)+' h'}):h('span',{class:'mono',text:(e.simDone||0)+' / '+(e.simTotal||0)+' sim sessions'})))):h('p',{class:'sub',text:'None yet. Pick this organisation in a student\u2019s flying or type rating enrolment.'}))
