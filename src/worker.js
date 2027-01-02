@@ -145,7 +145,26 @@ function rowToLead(form, head, row) {
   const airline = courses.includes('airline') ? (guessAirline(interest) || form.airline || guessAirline(form.title || '')) : '';
   return { name: cell(row, iName).slice(0, 80), phone: (phoneKey(wa) ? wa : ph).slice(0, 24), email: cell(row, iEm).slice(0, 120), city: [cell(row, iCity), cell(row, iState)].filter(Boolean).join(', ').slice(0, 80), courses, subjects, airline, form: pairs(head, row, 24) };
 }
+async function formsList(env, list) {
+  // The Google script sends the list of all forms on every run, so new forms and their share links show up by themselves.
+  const now = Date.now(), stmts = [];
+  const link = u => /^https:\/\//.test(String(u || '')) ? String(u).slice(0, 300) : '';
+  for (const f of list.slice(0, 30)) {
+    const id = String((f && f.id) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+    if (!id) continue;
+    const name = String(f.name || 'Google Form').slice(0, 120), formTitle = String(f.title || '').slice(0, 160);
+    let form = await getDoc(env, 'forms', id);
+    if (!form) form = { mode: /fto|trto|flying club/i.test(name + ' ' + formTitle) ? (/trto/i.test(name + ' ' + formTitle) ? 'trtos' : 'clubs') : 'leads', rows: 0, lastTs: 0, courses: guessCourses(name), airline: guessAirline(name), fixed: false, foundAt: now };
+    const sig = o => JSON.stringify([o.title, o.formTitle, o.url, o.editUrl, o.open, o.total]);
+    const before = sig(form);
+    Object.assign(form, { title: name, formTitle, url: link(f.url), editUrl: link(f.editUrl), open: f.open !== false, total: Math.max(0, +f.responses || 0) });
+    if (sig(form) !== before) { form.updatedAt = now; stmts.push(env.DB.prepare('INSERT INTO docs (c, id, data, u, deleted) VALUES (?, ?, ?, ?, 0) ON CONFLICT(c, id) DO UPDATE SET data = excluded.data, u = excluded.u, deleted = 0').bind('forms', id, JSON.stringify(form), now)); }
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+  return json({ ok: true, changed: stmts.length });
+}
 async function formHook(env, body) {
+  if (Array.isArray(body.forms)) return formsList(env, body.forms);
   const sheetId = String(body.sheetId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
   const head = (Array.isArray(body.headers) ? body.headers : []).map(x => String(x == null ? '' : x).trim());
   const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 25);
@@ -155,6 +174,7 @@ async function formHook(env, body) {
   if (!form) form = { title, mode: head.some(x => /fto name|trto name/i.test(x)) ? (/trto/i.test(title) ? 'trtos' : 'clubs') : 'leads', rows: 0, total: 0, lastTs: 0, courses: guessCourses(title), airline: guessAirline(title), fixed: false, foundAt: Date.now() };
   form.title = title;
   const added = [], stmts = [], now = Date.now();
+  if (form.removed) return json({ ok: true, added: 0 });
   if (form.mode === 'leads') {
     const existing = (await env.DB.prepare("SELECT id, data FROM docs WHERE c = 'leads' AND deleted = 0").all()).results || [];
     const ids = new Set(existing.map(r => r.id)), byPhone = new Map();
